@@ -269,6 +269,8 @@ Agent 95(Core 19 + Infrastructure 76) · App 127 전부 통과, `flutter analyze
 
 ### 4-A. 이월분
 - Agent **자동실행(Windows 시작 등록)** — Tray 부팅 시 자동 기동/재접속. (설치 파일·자동 업데이트와 함께 P11에서 다룰 후보)
+  Tray는 `--minimized`로 켜면 창 없이 트레이로만 뜬다(계정 연결 전이면 연결 코드 입력을 위해 창을 띄운다, `AgentLaunchOptions`).
+  남은 것은 등록 자체다 — 지금은 시작프로그램 폴더(`shell:startup`)에 `SimHubAgent.exe --minimized` 바로가기를 손으로 만든다.
 - P6 웹 화면의 육안 확인(브라우저)은 컨트롤러 확인 대상. P7의 Seasons·Sessions 화면, 설정 화면(`/settings`, 밝은 테마 포함)도 같다(테스트는 통과했지만 브라우저로 본 적은 없다).
 - P7 이월: Agent Outbox의 독성 항목 처리(같은 항목이 허브 예외로 계속 실패하면 dead-letter로 옮겨 뒤의 항목을 막지 않기, [12](./12-seasons-sessions.md) §12),
   시즌 이름 변경·삭제·숨기기, Dashboard 시즌 카드, Seasons·Sessions 실시간 갱신, 세션 Details 탭(P8).

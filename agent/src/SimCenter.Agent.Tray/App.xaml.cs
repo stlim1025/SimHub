@@ -64,10 +64,13 @@ public partial class App : Application
         System.IO.Directory.CreateDirectory(dataDirectory);
         Environment.CurrentDirectory = dataDirectory;
 
+        // --minimized(Windows 시작프로그램)는 Agent가 쓰는 스위치라 호스트 명령줄 설정으로 넘기지 않는다.
+        var launchOptions = AgentLaunchOptions.Parse(e.Args);
+
         // 설정 = exe에 내장한 기본값 → (있으면) exe 옆 appsettings.json → 환경 변수 → 명령줄 순으로 덮어쓴다.
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
-            Args = e.Args,
+            Args = launchOptions.HostArgs.ToArray(),
             ContentRootPath = AppContext.BaseDirectory,
         });
         // 메모리 설정으로 맨 앞에 넣는다(스트림 설정은 다시 읽을 수 없어 설정이 재구성되면 깨진다).
@@ -96,15 +99,21 @@ public partial class App : Application
         BuildStateIcons();
         BuildNotifyIcon();
 
+        var credentialStore = _host.Services.GetRequiredService<IDeviceCredentialStore>();
         _window = new MainWindow(
             _monitor,
             options,
             _host.Services.GetRequiredService<IAgentPairingClient>(),
-            _host.Services.GetRequiredService<IDeviceCredentialStore>(),
+            credentialStore,
             _host.Services.GetRequiredService<UploadStatusTracker>(),
             _host.Services.GetRequiredService<GameEditionDetector>());
         _window.Icon = CreateWindowIcon();
-        _window.Show();
+
+        // 부팅 때(시작프로그램)는 트레이로만 뜬다. 창은 트레이 아이콘 더블클릭·"열기"로 연다.
+        if (!launchOptions.ShouldStartHidden(IsPaired(credentialStore, _host.Services.GetRequiredService<ILogger<App>>())))
+        {
+            _window.Show();
+        }
 
         // 트레이 아이콘/툴팁은 창보다 느리게(1s) 갱신해도 충분.
         _trayTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -188,6 +197,23 @@ public partial class App : Application
         }
 
         Shutdown();
+    }
+
+    /// <summary>
+    /// 장치 키가 있는지(계정 연결됨). 읽다가 예외가 나면 미연결로 보고 창을 띄운다 —
+    /// 창도 없이 트레이에만 남아 연결 코드를 다시 넣을 길이 막히는 것보다 낫다.
+    /// </summary>
+    private static bool IsPaired(IDeviceCredentialStore credentialStore, ILogger<App> logger)
+    {
+        try
+        {
+            return credentialStore.Load() is not null;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "장치 키를 읽지 못해 창을 띄워 시작합니다.");
+            return false;
+        }
     }
 
     /// <summary>exe에 내장한 appsettings.json을 설정 키(`Agent:ServerBaseUrl` 등) → 값으로 펼친다.</summary>
