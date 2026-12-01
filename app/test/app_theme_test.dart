@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:simcenter_app/core/theme/app_colors.dart';
@@ -106,6 +107,32 @@ void main() {
     for (final palette in [AppPalette.dark, AppPalette.light]) {
       expect(_contrast(palette.link, palette.surface), greaterThanOrEqualTo(minGraphicContrast));
       expect(_contrast(palette.comparison, palette.surface), greaterThanOrEqualTo(minGraphicContrast));
+    }
+  });
+
+  test('글자 모양은 앱에 넣은 한글 글꼴을 대체 글꼴로 싣는다(본문·버튼·탭·메뉴)', () async {
+    final theme = await _build(() => AppTheme.dark);
+    const fallback = [AppTheme.koreanFontFamily];
+
+    expect(theme.textTheme.bodyMedium?.fontFamilyFallback, fallback);
+    expect(theme.textTheme.titleLarge?.fontFamilyFallback, fallback);
+    // 테마의 글자 모양을 물려받지 않고 통째로 갈아 끼우는 곳도 한글을 같은 글꼴로 그려야 한다.
+    expect(theme.filledButtonTheme.style?.textStyle?.resolve({})?.fontFamilyFallback, fallback);
+    expect(theme.textButtonTheme.style?.textStyle?.resolve({})?.fontFamilyFallback, fallback);
+    expect(theme.tabBarTheme.labelStyle?.fontFamilyFallback, fallback);
+    expect(theme.tabBarTheme.unselectedLabelStyle?.fontFamilyFallback, fallback);
+    expect(theme.popupMenuTheme.textStyle?.fontFamilyFallback, fallback);
+  });
+
+  test('앱에 넣은 글꼴과 라이선스 파일이 번들에 들어 있다', () async {
+    for (final asset in [
+      'assets/fonts/NotoSansKR-Regular.subset.ttf',
+      'assets/google_fonts/BarlowCondensed-Regular.ttf',
+      'assets/google_fonts/BarlowCondensed-Medium.ttf',
+      'assets/fonts/OFL-NotoSansKR.txt',
+      'assets/google_fonts/OFL-BarlowCondensed.txt',
+    ]) {
+      expect((await rootBundle.load(asset)).lengthInBytes, greaterThan(0), reason: asset);
     }
   });
 

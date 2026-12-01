@@ -74,6 +74,21 @@ flutter:
     - assets/track_widths/LICENSE-racetrack-database.txt
     # 공식 코너 번호·위치(F1 라이브 타이밍 서킷 정보에서 만든 랩 거리 비율).
     - assets/track_corners/track_corners.json
+    # 앱 글꼴 Barlow Condensed(Regular·Medium, SIL OFL 1.1)와 그 라이선스. google_fonts가 실행 중에 내려받는 대신
+    # 이 파일을 쓴다 — 파일 이름(`BarlowCondensed-Regular.ttf`)으로 찾으므로 이름을 바꾸지 않는다.
+    - assets/google_fonts/BarlowCondensed-Regular.ttf
+    - assets/google_fonts/BarlowCondensed-Medium.ttf
+    - assets/google_fonts/OFL-BarlowCondensed.txt
+    # 한글 글꼴(아래 fonts)의 라이선스.
+    - assets/fonts/OFL-NotoSansKR.txt
+
+  # 한글 글꼴: Noto Sans KR Regular(SIL OFL 1.1)에서 KS X 1001 한글 2,350자와 문장 부호·기호만 추린 파일.
+  # Barlow Condensed에 없는 한글을 첫 화면부터 그리려고 앱에 넣는다(넣지 않으면 브라우저가 한글 글꼴을 뒤늦게 받아
+  # 그동안 글자가 □로 보인다). 여기 없는 글자는 예전처럼 엔진이 필요할 때 받아 그린다.
+  fonts:
+    - family: NotoSansKR
+      fonts:
+        - asset: assets/fonts/NotoSansKR-Regular.subset.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

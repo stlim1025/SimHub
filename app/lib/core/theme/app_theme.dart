@@ -11,6 +11,13 @@ import 'app_palette.dart';
 class AppTheme {
   const AppTheme._();
 
+  /// 한글 글꼴 패밀리(pubspec의 `fonts`, Noto Sans KR에서 자주 쓰는 글자만 추린 파일).
+  /// Barlow Condensed에 없는 한글을 이 글꼴로 그린다 — 앱에 들어 있어 첫 화면부터 글자가 보인다.
+  static const String koreanFontFamily = 'NotoSansKR';
+
+  /// 글자 모양마다 붙이는 대체 글꼴 목록. 테마의 글자 모양을 물려받지 않고 통째로 갈아 끼우는 곳(버튼·탭·메뉴 글자)에도 넣는다.
+  static const List<String> _fontFallback = [koreanFontFamily];
+
   /// 버튼·탭 양끝을 비스듬히 깎는 크기.
   static const double _controlChamfer = 9;
 
@@ -67,6 +74,7 @@ class AppTheme {
 
     // 글자 크기를 키우려면 크기가 있어야 해서, 기본 글자 모양(크기 포함)에 테마 글자색 설정을 덮어 시작한다.
     final textTheme = GoogleFonts.barlowCondensedTextTheme(base.typography.englishLike.merge(base.textTheme)).apply(
+      fontFamilyFallback: _fontFallback,
       bodyColor: palette.textPrimary,
       displayColor: palette.textPrimary,
       fontSizeDelta: _fontSizeDelta,
@@ -92,8 +100,18 @@ class AppTheme {
         indicatorSize: TabBarIndicatorSize.tab,
         labelColor: AppColors.onAccent,
         unselectedLabelColor: palette.textMuted,
-        labelStyle: const TextStyle(fontSize: _controlFontSize, fontWeight: FontWeight.w700, letterSpacing: _tabLetterSpacing),
-        unselectedLabelStyle: const TextStyle(fontSize: _controlFontSize, fontWeight: FontWeight.w600, letterSpacing: _tabLetterSpacing),
+        labelStyle: const TextStyle(
+          fontSize: _controlFontSize,
+          fontWeight: FontWeight.w700,
+          letterSpacing: _tabLetterSpacing,
+          fontFamilyFallback: _fontFallback,
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: _controlFontSize,
+          fontWeight: FontWeight.w600,
+          letterSpacing: _tabLetterSpacing,
+          fontFamilyFallback: _fontFallback,
+        ),
         dividerColor: palette.border,
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         splashFactory: NoSplash.splashFactory,
@@ -171,7 +189,7 @@ class AppTheme {
         elevation: _menuElevation,
         position: PopupMenuPosition.under,
         menuPadding: const EdgeInsets.symmetric(vertical: _menuPaddingY),
-        textStyle: TextStyle(fontSize: _controlFontSize, color: palette.textPrimary),
+        textStyle: TextStyle(fontSize: _controlFontSize, color: palette.textPrimary, fontFamilyFallback: _fontFallback),
         shape: BeveledRectangleBorder(
           borderRadius: const BorderRadius.only(topRight: Radius.circular(_menuChamfer)),
           side: BorderSide(color: palette.border),
@@ -183,8 +201,25 @@ class AppTheme {
     );
   }
 
-  static const TextStyle _controlTextStyle =
-      TextStyle(fontSize: _controlFontSize, fontWeight: FontWeight.w700, letterSpacing: _controlLetterSpacing);
+  static const TextStyle _controlTextStyle = TextStyle(
+    fontSize: _controlFontSize,
+    fontWeight: FontWeight.w700,
+    letterSpacing: _controlLetterSpacing,
+    fontFamilyFallback: _fontFallback,
+  );
+
+  /// 앱에 넣은 Barlow Condensed(테마가 쓰는 Regular·Medium)를 미리 읽는다. 첫 화면을 그리기 전에 기다리면
+  /// 기본 글꼴로 보였다가 바뀌는 일이 없다. 읽지 못해도 앱은 떠야 하므로 오류는 기록만 한다
+  /// (그때는 `google_fonts`가 예전처럼 실행 중에 내려받는다).
+  static Future<void> preloadFonts() async {
+    try {
+      // 테마와 같은 굵기의 글자 모양을 한 번 만들어 글꼴 읽기를 시작시킨다.
+      GoogleFonts.barlowCondensedTextTheme();
+      await GoogleFonts.pendingFonts();
+    } catch (error) {
+      debugPrint('App font preload failed (continuing with the default font): $error');
+    }
+  }
 
   /// 키보드 포커스가 온 버튼에 본문 글자색 테두리를 두른다(평소 테두리는 [rest]).
   /// 포커스 때 바탕이 살짝 어두워지는 Material 기본 표시만으로는 앰버 버튼에서 구분되지 않는다.
