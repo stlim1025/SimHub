@@ -44,9 +44,9 @@ const String _actionFailedText = '시즌을 바꾸지 못했어요. 잠시 후 �
 const String _cancelLabel = '취소';
 const String _saveLabel = '저장';
 
-// -- 크기 ---------------------------------------------------------------------
+// 크기
 
-const double _titleRadius = 8;
+const double _titleRadius = kCornerRadius;
 const double _titleIconGap = 4;
 const EdgeInsets _titlePadding = EdgeInsets.symmetric(horizontal: 4, vertical: 4);
 const EdgeInsets _driverNamePadding = EdgeInsets.only(left: 4);
@@ -55,7 +55,7 @@ const double _headerGap = 12;
 /// 시즌 메뉴(패널) 폭·최대 높이 비율·안쪽 여백.
 const double _panelWidth = 320;
 const double _panelMaxHeightFactor = 0.8;
-const double _panelRadius = 8;
+const double _panelRadius = kCornerRadius;
 const EdgeInsets _panelHeaderPadding = EdgeInsets.fromLTRB(16, 8, 4, 8);
 const EdgeInsets _sectionLabelPadding = EdgeInsets.fromLTRB(16, 10, 16, 4);
 const EdgeInsets _panelItemPadding = EdgeInsets.symmetric(horizontal: 16);
@@ -108,7 +108,7 @@ class SeasonHeader extends StatelessWidget {
   }
 }
 
-// -- 시즌 메뉴(제목 ⇕) ---------------------------------------------------------
+// 시즌 메뉴(제목 ⇕)
 
 /// 제목을 누르면 아래에 붙어 열리는 시즌 패널: 큰 제목 + 게임·모드·드라이버 + 닫기,
 /// 진행 중인 시즌 / 완료된 시즌(각각 최근 순, 지금 시즌은 링크 색) + 새 시즌 추가 · 전체 세션 보기.
@@ -383,7 +383,7 @@ class _PanelAction extends StatelessWidget {
   }
 }
 
-// -- 옵션 메뉴 -----------------------------------------------------------------
+// 옵션 메뉴
 
 /// 오른쪽 위 `옵션 ▾`: 이름 변경 · 완료로 표시/진행 중으로 되돌리기 · 시즌 추가 · 삭제(위험 색).
 /// 바꾼 뒤에는 이 시즌 상세와 시즌 목록을 새로 읽고 오른쪽 위 알림으로 결과를 알린다.

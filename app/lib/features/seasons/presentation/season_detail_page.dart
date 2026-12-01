@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/layout/page_padding.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/error_retry.dart';
+import '../../../core/widgets/focus_ring_tab.dart';
 import '../../../core/widgets/page_loading_bar.dart';
 import '../../../core/widgets/not_found_state.dart';
 import '../application/seasons_providers.dart';
@@ -21,9 +22,6 @@ const String _notFoundMessage = '찾을 수 없는 시즌입니다.';
 const String _notFoundBackLabel = 'Seasons';
 
 const int _httpNotFound = 404;
-
-/// 콘텐츠 폭이 이보다 좁으면 탭 막대를 가로 스크롤로 바꾼다(탭 4개가 잘리지 않게).
-const double _scrollableTabsBelowWidth = 600;
 
 /// 탭 값 → 탭 글자(`kSeasonTabs`와 같은 순서로 그린다).
 const Map<String, String> _tabLabels = {
@@ -113,18 +111,14 @@ class _SeasonDetailPageState extends ConsumerState<SeasonDetailPage> with Single
           data: (data) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 좁은 화면에서는 탭 글자가 잘리지 않게 탭 막대를 가로로 스크롤한다.
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final scrollable = constraints.maxWidth < _scrollableTabsBelowWidth;
-                  return TabBar(
-                    controller: _tabController,
-                    onTap: _selectTab,
-                    isScrollable: scrollable,
-                    tabAlignment: scrollable ? TabAlignment.start : null,
-                    tabs: [for (final tab in kSeasonTabs) Tab(text: _tabLabels[tab])],
-                  );
-                },
+              // 탭은 글자 폭만큼만 쓰고(화면 폭으로 늘리면 고른 탭이 화면에서 가장 큰 앰버 덩어리가 된다),
+              // 좁은 화면에서는 탭 막대를 가로로 스크롤한다.
+              TabBar(
+                controller: _tabController,
+                onTap: _selectTab,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: [for (final tab in kSeasonTabs) focusRingTab(_tabLabels[tab]!)],
               ),
               const SizedBox(height: 16),
               _TabContent(tab: _tab, detail: data),

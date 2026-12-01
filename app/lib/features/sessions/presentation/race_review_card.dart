@@ -61,7 +61,7 @@ const int _boardColumns = 2;
 const int _visualFlex = 3;
 const int _notesFlex = 2;
 const double _blockGap = 16;
-const double _blockRadius = 10;
+const double _blockRadius = kCornerRadius;
 
 /// 항목 탭 칸: 안쪽 여백, 제목과 평가 사이, 아래 강조선 두께, 칸 구분선 두께.
 const EdgeInsets _tabPadding = EdgeInsets.symmetric(horizontal: 6, vertical: 10);
@@ -75,7 +75,7 @@ const double _noteIconGap = 6;
 const double _noteFontSize = 13;
 const double _noteLineHeight = 1.45;
 const double _blockTitleSize = 15;
-const double _pillRadius = 999;
+const double _pillRadius = kCornerRadius;
 const EdgeInsets _pillPadding = EdgeInsets.symmetric(horizontal: 10, vertical: 3);
 const double _pillFontSize = 12;
 const double _pillAlpha = 0.16;
@@ -97,7 +97,7 @@ const double _ladderFieldAlpha = 0.4;
 
 /// 스틴트 타임라인 높이·랩 눈금 줄 높이, 컴파운드 이름을 다 쓸 최소 랩 수.
 const double _timelineHeight = 24;
-const double _timelineRadius = 6;
+const double _timelineRadius = kCornerRadius;
 const double _segmentGap = 1;
 const double _lapTickHeight = 16;
 const double _lapTickWidth = 28;
@@ -127,7 +127,7 @@ const int _pitGainDigits = 2;
 
 /// 수치 칸.
 const EdgeInsets _metricPadding = EdgeInsets.symmetric(horizontal: 10, vertical: 6);
-const double _metricRadius = 6;
+const double _metricRadius = kCornerRadius;
 const double _metricValueSize = 13;
 const double _metricMinWidth = 96;
 

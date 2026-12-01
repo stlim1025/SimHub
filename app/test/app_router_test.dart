@@ -96,7 +96,7 @@ void main() {
     final router = await _pumpApp(t);
 
     expect(_location(router), '/');
-    expect(find.text('Welcome 홍길동!'), findsOneWidget);
+    expect(find.text('홍길동 님, 반가워요'), findsOneWidget);
   });
 
   testWidgets('로그인 상태에서 /home은 /로 리다이렉트된다', (t) async {
@@ -106,7 +106,7 @@ void main() {
     await t.pumpAndSettle();
 
     expect(_location(router), '/');
-    expect(find.text('Welcome 홍길동!'), findsOneWidget);
+    expect(find.text('홍길동 님, 반가워요'), findsOneWidget);
   });
 
   testWidgets('로그인 상태에서 /login은 /로 리다이렉트된다', (t) async {
@@ -251,7 +251,7 @@ void main() {
 
     expect(_location(router), '/settings');
     expect(find.byType(SettingsPage), findsOneWidget);
-    expect(find.text('Edit Profile'), findsOneWidget);
+    expect(find.text('계정 설정'), findsOneWidget);
     expect(_menu('/'), findsOneWidget); // 셸의 위쪽 메뉴가 그대로 있다.
   });
 

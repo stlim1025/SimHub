@@ -21,7 +21,7 @@ const int _msPerMinute = 60 * _msPerSecond;
 const int _secondsPerMinute = 60;
 const double _percent = 100;
 
-// -- 탭 (`/laps/:lapId?tab=`) ----------------------------------------------------
+// 탭 (`/laps/:lapId?tab=`)
 
 const String kLapTabDetails = 'details';
 const String kLapTabTelemetry = 'telemetry';
@@ -45,7 +45,7 @@ String lapDetailLocation(String lapId, {String? tab, LapCompareSelection? compar
 /// 랩 셋업 주소(`/laps/:lapId/setup`). Lap Details 카드의 View Setup이 연다.
 String lapSetupLocation(String lapId) => '/laps/$lapId/setup';
 
-// -- 공유 링크 (`/share/laps/:lapId?tab=`) ------------------------------------------
+// 공유 링크 (`/share/laps/:lapId?tab=`)
 
 /// 공유 링크 화면의 탭(로그인 없이 볼 수 있는 탭만, 화면 순서).
 const List<String> kSharedLapTabs = [kLapTabDetails, kLapTabTelemetry];
@@ -65,7 +65,7 @@ String sharedLapLocation(String lapId, {String? tab, String? compareLapId}) {
   return query.isEmpty ? path : Uri(path: path, queryParameters: query).toString();
 }
 
-// -- 비교 Delta -------------------------------------------------------------------
+// 비교 Delta
 
 /// 섹터 [number]의 시간(ms). 없으면 null.
 int? sectorTimeOf(List<LapSector> sectors, int number) =>
@@ -105,7 +105,7 @@ String? formatDeltaPercent(int lapMs, int referenceMs) {
   return '${percent > 0 ? '+' : ''}$rounded%';
 }
 
-// -- 타이어·손상 --------------------------------------------------------------------
+// 타이어·손상
 
 /// 타이어 마모 단계. [unknown]은 값이 없을 때.
 enum TyreWearLevel { unknown, low, medium, high, critical }
@@ -156,7 +156,7 @@ String wheelValuesText(WheelValues? wheels) {
   return texts.join(' / ');
 }
 
-// -- 연료·ERS·날씨 -------------------------------------------------------------------
+// 연료·ERS·날씨
 
 /// 이 랩 연료 사용량(kg) = 시작 − 끝. 하나라도 없으면 null.
 double? fuelUsedKg(CarSnapshot car) {
@@ -191,7 +191,7 @@ String formatRainForecast(int? percent) => percent == null ? kDetailNoValueText 
 /// 남은 랩 수 `13.1`. null이면 `-`.
 String formatLapsRemaining(double? laps) => laps == null ? kDetailNoValueText : laps.toStringAsFixed(1);
 
-// -- 컴파운드 (F1 UDP 번호) ----------------------------------------------------------
+// 컴파운드 (F1 UDP 번호)
 
 /// F1 UDP `m_visualTyreCompound` 번호 → 이름(세션 결과의 `visualCompound`와 같은 이름, Agent `F1EnumMaps`와 같은 표).
 const Map<int, String> _visualCompoundNames = {

@@ -32,7 +32,7 @@ const double _hoverRingWidth = 2;
 const double _tooltipOffset = 12;
 const double _tooltipPadding = 8;
 const double _tooltipRowGap = 4;
-const double _tooltipRadius = 6;
+const double _tooltipRadius = kCornerRadius;
 const double _tooltipElevation = 4;
 
 /// 그래프에 그릴 선 하나(색이 정해진 [StintLine]).

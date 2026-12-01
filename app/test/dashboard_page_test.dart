@@ -173,7 +173,7 @@ void main() {
   testWidgets('환영 문구에 표시 이름이 들어간다', (t) async {
     await _pumpDashboard(t, const []);
 
-    expect(find.text('Welcome 홍길동!'), findsOneWidget);
+    expect(find.text('홍길동 님, 반가워요'), findsOneWidget);
   });
 
   testWidgets('최근 랩을 5개만 요청해 트랙명과 랩타임을 보여준다', (t) async {
@@ -207,10 +207,10 @@ void main() {
     expect(find.text('body:lap:l1'), findsOneWidget);
   });
 
-  testWidgets('View all lap times를 누르면 /laps로 이동한다', (t) async {
+  testWidgets('랩 전체 보기를 누르면 /laps로 이동한다', (t) async {
     await _pumpDashboard(t, [lapOf('l1', 'Silverstone', 83452)]);
 
-    await t.tap(find.text('View all lap times'));
+    await t.tap(find.text('랩 전체 보기'));
     await t.pumpAndSettle();
 
     expect(find.text('body:laps'), findsOneWidget);
@@ -347,7 +347,7 @@ void main() {
       expect(find.text('body:session:race2'), findsOneWidget);
     });
 
-    testWidgets('View season을 누르면 시즌 상세로 간다', (t) async {
+    testWidgets('시즌 보기을 누르면 시즌 상세로 간다', (t) async {
       await _pumpDashboard(t, const [], seasons: seasonRepo());
 
       await t.tap(find.byKey(const ValueKey('dashboard-season-link')));
@@ -652,7 +652,7 @@ void main() {
       expect(t.takeException(), isNull);
       final tile = find.byKey(const ValueKey('last-race-tile'));
       final bests = find.byKey(const ValueKey('dashboard-personal-bests'));
-      final status = find.text('Connection Status');
+      final status = find.text('연결 상태');
       expect(t.getTopLeft(status).dx, greaterThan(t.getTopRight(tile).dx));
       expect(t.getTopLeft(bests).dy, greaterThan(t.getTopLeft(status).dy));
       expect(t.getBottomLeft(bests).dy, closeTo(t.getBottomLeft(tile).dy, 0.5));
@@ -669,7 +669,7 @@ void main() {
 
       final tile = find.byKey(const ValueKey('last-race-tile'));
       expect(t.getSize(tile).width, 1000 - 40);
-      expect(t.getTopLeft(find.text('Connection Status')).dy, greaterThan(t.getBottomLeft(tile).dy));
+      expect(t.getTopLeft(find.text('연결 상태')).dy, greaterThan(t.getBottomLeft(tile).dy));
     });
   });
 }

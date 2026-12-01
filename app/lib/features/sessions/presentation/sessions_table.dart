@@ -21,6 +21,12 @@ const double _changeColumnWidth = 80;
 const double _pointsColumnWidth = 80;
 const double _bestLapColumnWidth = 120;
 
+/// TEAM·TIME 칸의 폭 비율. 좁은 표(휴대폰 폭)는 팀 이름이 말줄임되더라도 날짜가 다 보이게 TIME을 넓힌다.
+const int _teamFlex = 5;
+const int _timeFlex = 3;
+const int _compactTeamFlex = 4;
+const int _compactTimeFlex = 4;
+
 final DateFormat _dateFormat = DateFormat('yyyy-MM-dd');
 final DateFormat _timeFormat = DateFormat('HH:mm');
 
@@ -44,7 +50,12 @@ class SessionsTable extends StatelessWidget {
         return CompactTable<SessionSummary>(
           columns: [
             CompactColumn(label: 'Track', flex: 5, cell: (s) => _TrackCell(session: s)),
-            CompactColumn(label: 'Team', flex: 5, cell: (s) => _TeamCell(session: s, compact: compact)),
+            // 좁은 표에서는 팀 칸을 줄여 날짜(yyyy-MM-dd)가 잘리지 않을 폭을 TIME 칸에 준다.
+            CompactColumn(
+              label: 'Team',
+              flex: compact ? _compactTeamFlex : _teamFlex,
+              cell: (s) => _TeamCell(session: s, compact: compact),
+            ),
             CompactColumn(
               label: 'Grid',
               width: _gridColumnWidth,
@@ -76,7 +87,11 @@ class SessionsTable extends StatelessWidget {
                 style: kTabularStyle,
               ),
             ),
-            CompactColumn(label: 'Time', flex: 3, cell: (s) => _TimeCell(at: s.classifiedAt, compact: compact)),
+            CompactColumn(
+              label: 'Time',
+              flex: compact ? _compactTimeFlex : _timeFlex,
+              cell: (s) => _TimeCell(at: s.classifiedAt, compact: compact),
+            ),
           ],
           rows: items,
           compactWidth: kSessionTableCompactWidth,

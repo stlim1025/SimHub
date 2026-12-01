@@ -153,12 +153,12 @@ class _DriversTable extends StatelessWidget {
   Widget build(BuildContext context) {
     return _StandingsTable(
       columns: const [
-        DataColumn(label: Text('Pos'), numeric: true),
-        DataColumn(label: Text('Driver')),
-        DataColumn(label: Text('Team')),
-        DataColumn(label: Text('Wins'), numeric: true),
-        DataColumn(label: Text('Podiums'), numeric: true),
-        DataColumn(label: Text('Pts'), numeric: true),
+        DataColumn(label: Text('POS'), numeric: true),
+        DataColumn(label: Text('DRIVER')),
+        DataColumn(label: Text('TEAM')),
+        DataColumn(label: Text('WINS'), numeric: true),
+        DataColumn(label: Text('PODIUMS'), numeric: true),
+        DataColumn(label: Text('PTS'), numeric: true),
       ],
       rows: [
         for (final driver in drivers)
@@ -220,10 +220,10 @@ class _ConstructorsTable extends StatelessWidget {
   Widget build(BuildContext context) {
     return _StandingsTable(
       columns: const [
-        DataColumn(label: Text('Pos'), numeric: true),
-        DataColumn(label: Text('Team')),
-        DataColumn(label: Text('Wins'), numeric: true),
-        DataColumn(label: Text('Pts'), numeric: true),
+        DataColumn(label: Text('POS'), numeric: true),
+        DataColumn(label: Text('TEAM')),
+        DataColumn(label: Text('WINS'), numeric: true),
+        DataColumn(label: Text('PTS'), numeric: true),
       ],
       rows: [
         for (final team in constructors)

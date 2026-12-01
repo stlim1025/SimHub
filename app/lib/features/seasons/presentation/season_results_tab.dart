@@ -97,7 +97,7 @@ class _NameHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: _cellPadding),
       alignment: Alignment.centerLeft,
       decoration: _rowDecoration(context, highlighted: false),
-      child: Text('Driver', style: style),
+      child: Text('DRIVER', style: style),
     );
   }
 }
@@ -158,7 +158,7 @@ class _HeaderRow extends StatelessWidget {
               width: cellWidth,
               child: Center(child: Text('R${round.round}', style: style)),
             ),
-          SizedBox(width: _pointsCellWidth, child: Center(child: Text('Pts', style: style))),
+          SizedBox(width: _pointsCellWidth, child: Center(child: Text('PTS', style: style))),
         ],
       ),
     );

@@ -17,7 +17,7 @@ const double _narrowMaxWidthFraction = 0.4;
 const double _narrowWidth = 520;
 const double _maxWidth = 230;
 
-// -- 이름판(설계 단위 — 속도계 설계 폭에 맞추고 화면에서는 통째로 줄인다) --------------------------------
+// 이름판(설계 단위 — 속도계 설계 폭에 맞추고 화면에서는 통째로 줄인다)
 
 /// 이름판: 바탕 불투명도, 안쪽 여백, 줄 사이 간격, 이름판과 속도계 사이 간격, 아래 팀 색 줄 굵기.
 const double _plateOpacity = 0.94;

@@ -156,7 +156,7 @@ void main() {
     testWidgets('셋업이 없으면 빈 상태, [트랙 목록으로]는 Tracks로', (t) async {
       final router = await _pump(t, FakeSetupsRepository(), '/tracks/au');
 
-      expect(find.text('아직 가져온 셋업이 없다.'), findsOneWidget);
+      expect(find.text('아직 가져온 셋업이 없어요.'), findsOneWidget);
 
       await t.tap(find.text('트랙 목록으로'));
       await t.pumpAndSettle();

@@ -45,7 +45,7 @@ const double _statusDotSize = 8;
 const double _drawerWidth = 260;
 const double _drawerPadding = 12;
 const double _selectedTileAlpha = 0.12;
-const double _navItemHeight = 40;
+const double _navItemHeight = kMinTouchTarget;
 const double _navItemGap = 2;
 const double _navItemPaddingX = 12;
 const double _navIconSize = 20;
@@ -265,7 +265,8 @@ class _TopMenuItem extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(item.icon, size: _menuIconSize, color: selected ? AppColors.accent : color),
+              // 밝은 테마의 흰 바에서도 보이도록 앰버 대신 링크 색(어두운 테마에서는 앰버 그대로).
+              Icon(item.icon, size: _menuIconSize, color: selected ? palette.link : color),
               const SizedBox(width: _menuIconGap),
               Text(
                 item.label,

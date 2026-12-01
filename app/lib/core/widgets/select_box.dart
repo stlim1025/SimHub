@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_palette.dart';
 
 const double _boxHeight = 36;
-const double _boxRadius = 6;
+const double _boxRadius = kCornerRadius;
 const double _iconSize = 18;
 const double _checkIconSize = 16;
 const EdgeInsets _boxPadding = EdgeInsets.only(left: 12, right: 8);
@@ -77,14 +77,14 @@ class SelectBox<T> extends StatelessWidget {
           builder: (context, controller, _) => Material(
             color: palette.surface,
             shape: RoundedRectangleBorder(
-              side: BorderSide(color: palette.border),
+              side: BorderSide(color: palette.controlBorder),
               borderRadius: BorderRadius.circular(_boxRadius),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: options.isEmpty ? null : () => controller.isOpen ? controller.close() : controller.open(),
               child: Container(
-                height: _boxHeight,
+                height: controlHeightOf(context, _boxHeight),
                 padding: _boxPadding,
                 child: Row(
                   children: [

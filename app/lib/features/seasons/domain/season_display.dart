@@ -16,7 +16,7 @@ const double kResultsNameColumnWidth = 180;
 /// 시상대 순위(1~3위).
 const int _podiumPlaces = 3;
 
-// -- 탭 (`/seasons/:id?tab=`) --------------------------------------------------
+// 탭 (`/seasons/:id?tab=`)
 
 const String kSeasonTabSeason = 'season';
 const String kSeasonTabResults = 'results';
@@ -34,7 +34,7 @@ String normalizeSeasonTab(String? value) => kSeasonTabs.contains(value) ? value!
 /// 시즌 상세 주소. [tab]은 `season`·`results`·`standings`.
 String seasonLocation(String seasonId, {String tab = kSeasonTabSeason}) => '/seasons/$seasonId?tab=$tab';
 
-// -- 라벨 --------------------------------------------------------------------
+// 라벨
 
 final DateFormat _dateFormat = DateFormat('yyyy.MM.dd');
 
@@ -75,7 +75,7 @@ SeasonSummary? landingSeason(List<SeasonSummary> seasons) {
   return sorted.isEmpty ? null : sorted.first;
 }
 
-// -- Season 탭 표(docs/15 §12) -------------------------------------------------
+// Season 탭 표(docs/15 §12)
 
 /// PTS 머리글: `Pts (87)`(시즌 내 합계, 없으면 0). 머리글은 표가 대문자로 그린다.
 String calendarPointsHeader(int? totalPoints) => 'Pts (${totalPoints ?? 0})';
@@ -109,7 +109,7 @@ String leaderLabel(String? name, int? points) {
 /// 라운드 수: `6 rounds`.
 String roundsLabel(int count) => '$count rounds';
 
-// -- Results 칸 ---------------------------------------------------------------
+// Results 칸
 
 /// 칸이 순위 숫자를 보이는 칸인가: 본 레이스 기록이 있고 끝까지 달렸다(Finished·Active).
 bool standingCellShowsPosition(StandingCell? cell) {

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_palette.dart';
 
 const double _toggleHeight = 32;
-const double _toggleRadius = 6;
+const double _toggleRadius = kCornerRadius;
 const double _iconSize = 16;
 const double _iconGap = 6;
 const EdgeInsets _togglePadding = EdgeInsets.symmetric(horizontal: 10);
@@ -27,16 +28,16 @@ class CheckToggle extends StatelessWidget {
       label: label,
       onTap: () => onChanged(!value),
       child: Material(
-        color: value ? palette.border : Colors.transparent,
+        color: value ? AppColors.selectedFill : Colors.transparent,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: palette.border),
+          side: BorderSide(color: palette.controlBorder),
           borderRadius: BorderRadius.circular(_toggleRadius),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => onChanged(!value),
           child: Container(
-            height: _toggleHeight,
+            height: controlHeightOf(context, _toggleHeight),
             padding: _togglePadding,
             child: Row(
               mainAxisSize: MainAxisSize.min,

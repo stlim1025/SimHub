@@ -19,7 +19,7 @@ import '../domain/theoretical_best.dart';
 
 const String _title = 'Theoretical Best';
 const String _errorMessage = '이론상 최고 랩을 불러오지 못했다.';
-const String _emptyMessage = '이론상 최고 랩은 텔레메트리가 온전히 기록된 유효한 Time Trial·예선 랩으로 계산한다. 이 트랙에는 아직 그런 랩이 없다.';
+const String _emptyMessage = '이론상 최고 랩은 텔레메트리가 온전히 기록된 유효한 Time Trial·예선 랩으로 계산해요. 이 트랙에는 아직 그런 랩이 없어요.';
 const String _rainLabel = 'Rain';
 const String _noGainMessage = '최고 랩이 모든 구간에서 가장 빠르다.';
 const String _statTheoretical = 'Theoretical best';
@@ -146,8 +146,8 @@ class _GroupView extends StatelessWidget {
         if (group.hasBattery && group.batteryLimitMs > 0) ...[
           const SizedBox(height: _blockGap),
           Text(
-            '배터리를 따지지 않고 구간 최고 기록만 이으면 ${formatLapTime(group.unlimitedMs)}이다. '
-            '${_seconds(group.batteryLimitMs)}초는 한 랩에 쓸 수 있는 배터리를 넘는 조합이라 뺐다.',
+            '배터리를 따지지 않고 구간 최고 기록만 이으면 ${formatLapTime(group.unlimitedMs)}이에요. '
+            '${_seconds(group.batteryLimitMs)}초는 한 랩에 쓸 수 있는 배터리를 넘는 조합이라 뺐어요.',
             key: const ValueKey('theoretical-battery-note'),
             style: TextStyle(color: palette.textMuted),
           ),

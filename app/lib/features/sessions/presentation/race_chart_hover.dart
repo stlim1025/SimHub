@@ -9,7 +9,7 @@ import 'session_widgets.dart';
 const double _tooltipGap = 8;
 const double _tooltipMaxWidth = 240;
 const EdgeInsets _tooltipPadding = EdgeInsets.symmetric(horizontal: 8, vertical: 6);
-const double _tooltipRadius = 6;
+const double _tooltipRadius = kCornerRadius;
 const double _tooltipFontSize = 12;
 const double _hoverLineWidth = 1;
 

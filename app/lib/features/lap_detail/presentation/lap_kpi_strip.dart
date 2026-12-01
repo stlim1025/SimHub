@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/util/lap_time.dart';
 import '../../auth/application/auth_controller.dart';
@@ -123,7 +122,7 @@ class LapKpiStrip extends ConsumerWidget {
       LapKpiCompareState.itself => _KpiCell(
           key: key,
           label: label,
-          value: _ValueText(formatDeltaMs(0), color: AppColors.fastestLap),
+          value: _ValueText(formatDeltaMs(0), color: palette.fastestLap),
           caption: kpis.compareKind == LapCompareKind.leaderboard ? _leaderboardBestCaption : _bestCaption,
         ),
       _ => _KpiCell(
@@ -258,7 +257,7 @@ class _Identity extends StatelessWidget {
             fontSize: _lapTimeFontSize,
             fontWeight: FontWeight.w700,
             height: _valueLineHeight,
-            color: best ? AppColors.fastestLap : null,
+            color: best ? context.palette.fastestLap : null,
             fontFeatures: _tabular,
           ),
         ),

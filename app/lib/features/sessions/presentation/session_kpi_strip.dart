@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/track_flag.dart';
 import '../domain/session_board.dart';
@@ -266,7 +265,7 @@ class _KpiCell extends StatelessWidget {
 Color kpiToneColor(KpiTone tone, AppPalette palette) => switch (tone) {
       KpiTone.normal => palette.textPrimary,
       KpiTone.accent => palette.link,
-      KpiTone.fastest => AppColors.fastestLap,
+      KpiTone.fastest => palette.fastestLap,
       KpiTone.success => palette.success,
       KpiTone.danger => palette.danger,
       KpiTone.muted => palette.textMuted,

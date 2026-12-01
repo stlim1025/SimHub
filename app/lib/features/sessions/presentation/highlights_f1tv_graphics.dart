@@ -45,7 +45,7 @@ TextStyle _f1Text(
 const double _darkTeamLuminance = 0.15;
 Color _readable(Color team) => team.computeLuminance() < _darkTeamLuminance ? AppColors.replayHudText : team;
 
-// -- 속도계 ----------------------------------------------------------------------------------
+// 속도계
 
 /// 속도계 설계 크기(정사각형 한 변).
 const double kBroadcastSpeedometerSize = 500;
@@ -428,7 +428,7 @@ class _SpeedometerBattery extends StatelessWidget {
       );
 }
 
-// -- 드라이버 이름 자막 ------------------------------------------------------------------------
+// 드라이버 이름 자막
 
 /// 자막 설계 높이와, 오른쪽 칸 종류별 설계 폭(차 번호 · 번호 없음 · 레이스 스토리 · 우승 · 추격).
 const double kBroadcastDriverNameHeight = 118;
@@ -981,7 +981,7 @@ class _HatchPainter extends CustomPainter {
   bool shouldRepaint(_HatchPainter oldDelegate) => false;
 }
 
-// -- 턴 표시 ---------------------------------------------------------------------------------
+// 턴 표시
 
 /// 턴 표시 설계 높이와 글자(`TURN` 얇게 · 번호 굵게), 글자 사이 간격, 검은 외곽선 두께.
 const double kBroadcastTurnHeight = 80;
@@ -1025,7 +1025,7 @@ class BroadcastTurnIndicator extends StatelessWidget {
       );
 }
 
-// -- 레이스 컨트롤 메시지 ----------------------------------------------------------------------
+// 레이스 컨트롤 메시지
 
 /// 메시지 상자 설계 크기, 위 사선 띠(높이 · 불투명도 · 줄 굵기 · 간격), 왼쪽 머리 칸 폭·글자, 흰 이름판 줄무늬(폭 · 주기 · 불투명도),
 /// 본문 여백·글자·줄 높이·줄 수.

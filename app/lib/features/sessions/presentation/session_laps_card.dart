@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/util/lap_time.dart';
 import '../../../core/widgets/compact_table.dart';
@@ -22,7 +21,7 @@ const double _tyreWidth = 40;
 const double _pitWidth = 64;
 const double _tyreCircleSize = 20;
 const double _changeGap = 4;
-const double _tagRadius = 4;
+const double _tagRadius = kCornerRadius;
 const double _tagFontSize = 11;
 const EdgeInsets _tagPadding = EdgeInsets.symmetric(horizontal: 6, vertical: 2);
 const double _tagAlpha = 0.16;
@@ -87,7 +86,7 @@ class SessionLapsCard extends StatelessWidget {
               compactHidden: true,
               cell: (lap) => _TimeText(
                 text: formatSectorTime(lap.sectorsMs[i]),
-                color: lap.bestSectors[i] ? AppColors.fastestLap : null,
+                color: lap.bestSectors[i] ? context.palette.fastestLap : null,
               ),
             ),
         ],
@@ -133,7 +132,7 @@ class _LapTimeCell extends StatelessWidget {
     if (!lap.isValid) {
       return Tooltip(message: _invalidTooltip, child: _TimeText(text: text, color: context.palette.danger));
     }
-    return _TimeText(text: text, color: lap.isBestLap ? AppColors.fastestLap : null, bold: lap.isBestLap);
+    return _TimeText(text: text, color: lap.isBestLap ? context.palette.fastestLap : null, bold: lap.isBestLap);
   }
 }
 

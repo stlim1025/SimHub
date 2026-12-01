@@ -187,7 +187,13 @@ class _ComparisonRow extends StatelessWidget {
           children: [
             Expanded(
               flex: _labelFlex,
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.palette.textMuted)),
+              // 줄 이름표는 한글("내 최고 랩")이라 작은 영문 글자용 자간을 빼야 글자가 벌어져 보이지 않는다.
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: context.palette.textMuted, letterSpacing: 0),
+              ),
             ),
             for (final cell in cells)
               Expanded(

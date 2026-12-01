@@ -10,7 +10,7 @@ enum NoticeTone { success, error, info }
 /// 오른쪽 위 알림이 떠 있는 기본 시간.
 const Duration kToastDuration = Duration(seconds: 4);
 
-const double _bannerRadius = 8;
+const double _bannerRadius = kCornerRadius;
 const double _bannerPaddingX = 16;
 const double _bannerPaddingY = 12;
 const double _bannerTintAlpha = 0.14;
@@ -177,7 +177,8 @@ class _AppToastState extends State<AppToast> {
     final color = _toneColor(context, widget.tone);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: _fadeDuration,
+      // 움직임 줄이기 설정이면 서서히 나타나지 않고 바로 보인다.
+      duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : _fadeDuration,
       builder: (context, opacity, child) => Opacity(opacity: opacity, child: child),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: _toastMaxWidth),

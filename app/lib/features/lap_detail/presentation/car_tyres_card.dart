@@ -11,7 +11,7 @@ import 'car_painter.dart';
 const double _badgeColumnWidth = 72;
 const double _badgeGap = 12;
 const double _badgeHeight = 40;
-const double _badgeRadius = 4;
+const double _badgeRadius = kCornerRadius;
 const double _badgeBorderWidth = 1.5;
 const EdgeInsets _badgePadding = EdgeInsets.symmetric(horizontal: 6, vertical: 2);
 const double _badgeFontSize = 12;

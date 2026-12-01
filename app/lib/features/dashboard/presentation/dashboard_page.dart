@@ -38,7 +38,7 @@ const int _sideFlex = 5;
 const double _gap = 24;
 
 const String _recentLapsTitle = '최근 랩';
-const String _viewAllLapsLabel = 'View all lap times';
+const String _viewAllLapsLabel = '랩 전체 보기';
 const String _recentLapsFailedText = '최근 랩을 불러오지 못했어요.';
 const String _noLapsText = '아직 기록된 랩이 없어요. 게임을 플레이하면 여기에 최근 랩이 표시돼요.';
 const String _invalidText = '무효';
@@ -64,7 +64,7 @@ class DashboardPage extends ConsumerWidget {
       padding: pagePadding(context),
       children: [
         Text(
-          'Welcome $displayName!',
+          '$displayName 님, 반가워요',
           style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: _gap),

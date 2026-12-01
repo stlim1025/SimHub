@@ -91,7 +91,7 @@ void main() {
   testWidgets('저장된 프로필 값이 보이고 바뀐 것이 없으면 저장·취소가 꺼져 있다', (t) async {
     await _pumpSettings(t);
 
-    expect(find.text('Edit Profile'), findsOneWidget);
+    expect(find.text('계정 설정'), findsOneWidget);
     expect(find.text('driver@simcenter.test'), findsOneWidget);
     expect(find.text('홍길동'), findsWidgets);
     expect(_privacyChecked(t), isTrue);
@@ -325,7 +325,7 @@ void main() {
     await _pumpSettings(t, size: _phone);
 
     expect(t.takeException(), isNull);
-    expect(find.text('Edit Profile'), findsOneWidget);
+    expect(find.text('계정 설정'), findsOneWidget);
     expect(_save, findsOneWidget);
   });
 }

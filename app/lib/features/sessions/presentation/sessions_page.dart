@@ -26,7 +26,7 @@ const String _noMatchText = '이 조건에 맞는 세션이 없습니다.';
 
 const double _titleGap = 12;
 const double _menuFaceHeight = 32;
-const double _menuFaceRadius = 6;
+const double _menuFaceRadius = kCornerRadius;
 const double _menuIconSize = 18;
 const EdgeInsets _menuFacePadding = EdgeInsets.only(left: 12, right: 6);
 
@@ -147,7 +147,7 @@ class SessionFilterMenu extends StatelessWidget {
         height: _menuFaceHeight,
         padding: _menuFacePadding,
         decoration: BoxDecoration(
-          border: Border.all(color: palette.border),
+          border: Border.all(color: palette.controlBorder),
           borderRadius: BorderRadius.circular(_menuFaceRadius),
         ),
         child: Row(

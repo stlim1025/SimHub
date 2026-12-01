@@ -150,7 +150,7 @@ class _RevokeDialog extends StatelessWidget {
     return WebDialog(
       title: '이 PC의 연결을 해제할까요?',
       content: Text(
-        '"$deviceName"의 Agent는 더 이상 기록을 보낼 수 없다. 다시 연결하려면 새 연결 코드가 필요하다.',
+        '"$deviceName"의 Agent는 더 이상 기록을 보낼 수 없어요. 다시 연결하려면 새 연결 코드가 필요해요.',
       ),
       actions: [
         WebDialogCancelButton(onPressed: () => Navigator.of(context).pop(false)),

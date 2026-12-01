@@ -36,7 +36,7 @@ void main() {
     testWidgets('첫 페이지는 이전이 꺼지고 다음이 다음 페이지를 요청한다', (t) async {
       final requested = await _pumpBar(t, page: 1, total: 20);
 
-      expect(find.text('Showing 1 to 15 of 20'), findsOneWidget);
+      expect(find.text('20개 중 1–15'), findsOneWidget);
       expect(_button(t, '이전').onPressed, isNull);
 
       await t.tap(find.text('다음'));
@@ -56,7 +56,7 @@ void main() {
     testWidgets('마지막 페이지는 다음이 꺼진다', (t) async {
       await _pumpBar(t, page: 2, total: 20);
 
-      expect(find.text('Showing 16 to 20 of 20'), findsOneWidget);
+      expect(find.text('20개 중 16–20'), findsOneWidget);
       expect(_button(t, '다음').onPressed, isNull);
       expect(_button(t, '이전').onPressed, isNotNull);
     });

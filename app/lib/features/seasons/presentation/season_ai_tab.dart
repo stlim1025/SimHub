@@ -142,7 +142,7 @@ class _SectionTitle extends StatelessWidget {
       Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold));
 }
 
-// -- 판정 카드 ------------------------------------------------------------------
+// 판정 카드
 
 /// 판정 하나: 큰 글자 판정(올려도 됨 · 적정 · 낮추는 게 좋음 · 판단 보류) + 바꿀 폭(추정) + 근거(팀메이트 대비 중앙값, 앞선 횟수).
 class _VerdictCard extends StatelessWidget {
@@ -245,7 +245,7 @@ class _CarCard extends StatelessWidget {
   static String _avg(double? value) => value == null ? kNoValueText : 'P${value.toStringAsFixed(_positionDigits)}';
 }
 
-// -- 표 ------------------------------------------------------------------------
+// 표
 
 /// 주말별 비교: GRAND PRIX · AI · QUALI(나 / 팀메이트) · Q GAP · SPRINT · RACE · PACE / LAP · WEATHER · TEAMMATE.
 class _WeekendsTable extends StatelessWidget {

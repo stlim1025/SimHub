@@ -36,7 +36,7 @@ import 'track_outline_view.dart';
 
 const String _tracksLabel = 'Tracks';
 const String _errorMessage = '트랙 정보를 불러오지 못했다.';
-const String _notFoundMessage = '찾을 수 없는 트랙이다.';
+const String _notFoundMessage = '찾을 수 없는 트랙이에요.';
 
 const String _setupsLinkTitle = 'Top Setups';
 const String _statsSuffix = 'stats';
@@ -49,9 +49,9 @@ const String _statLaps = 'Laps';
 const String _statSessions = 'Sessions';
 
 const String _topTimeTrialTitle = 'Fastest Time Trial laps';
-const String _topTimeTrialEmpty = '아직 이 트랙의 Time Trial 기록이 없다.';
+const String _topTimeTrialEmpty = '아직 이 트랙의 Time Trial 기록이 없어요.';
 const String _bestLapsTitle = 'Best Lap Times';
-const String _bestLapsEmpty = '이 트랙에서 달린 랩이 아직 없다.';
+const String _bestLapsEmpty = '이 트랙에서 달린 랩이 아직 없어요.';
 const String _invalidLabel = 'Invalid';
 const String _trackDetailsTitle = 'Track Details';
 const String _detailGrandPrix = 'Grand Prix Name';
@@ -68,8 +68,10 @@ const double _headingGap = 12;
 const double _linkPadding = 20;
 const double _linkIconGap = 12;
 const double _statsPadding = 24;
-const double _statsSpacing = 40;
 const double _statsRunSpacing = 20;
+
+/// 내 기록 요약 카드에서 한 줄에 놓는 항목 수.
+const int _statsColumns = 2;
 const double _topRowGap = 12;
 const double _topRankWidth = 24;
 const double _topTimeWidth = 84;
@@ -287,15 +289,26 @@ class _MyStatsCard extends StatelessWidget {
       (_statLaps, '${stats.lapCount}'),
       (_statSessions, '${stats.sessionCount}'),
     ];
+    Stat stat((String, String) item) => Stat(key: ValueKey('track-stat-${item.$1}'), label: item.$1, value: item.$2);
     return Card(
       key: const ValueKey('track-my-stats'),
       child: Padding(
         padding: const EdgeInsets.all(_statsPadding),
-        child: Wrap(
-          spacing: _statsSpacing,
-          runSpacing: _statsRunSpacing,
+        // 항목을 두 열로 놓는다. 옆 카드(Fastest Time Trial laps)와 높이를 맞춰 늘어나면 줄 사이를 고르게 벌려 카드를 채운다
+        // (한 줄로만 흘리면 카드 아래쪽이 통째로 빈다).
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            for (final (label, value) in items) Stat(key: ValueKey('track-stat-$label'), label: label, value: value),
+            for (var i = 0; i < items.length; i += _statsColumns) ...[
+              if (i > 0) const SizedBox(height: _statsRunSpacing),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var j = i; j < i + _statsColumns; j++)
+                    Expanded(child: j < items.length ? stat(items[j]) : const SizedBox.shrink()),
+                ],
+              ),
+            ],
           ],
         ),
       ),

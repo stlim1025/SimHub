@@ -17,6 +17,8 @@ const String kSeasonImportAlreadyText = '이미 가져온 시즌이에요. 같�
 
 const String _hintText = 'F1Laps 시즌·세션 내보내기와 인게임 순위표 마크다운을 그대로 붙여 넣으세요.\n'
     '여러 문서를 이어 붙여도 돼요(# 제목으로 구분).';
+const String _editorLabel = '붙여 넣을 마크다운';
+const double _labelGap = 6;
 const String _cancelLabel = '취소';
 const String _fallbackError = '가져오기를 처리하지 못했어요.';
 const String _recordedMark = '기록';
@@ -115,6 +117,9 @@ class _SeasonImportDialogState extends ConsumerState<SeasonImportDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // 안내 글자(hint)는 붙여 넣으면 사라지므로, 입력칸 위에 늘 보이는 이름표를 둔다.
+                      const Text(_editorLabel, style: TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: _labelGap),
                       TextField(
                         key: const Key('season-import-markdown'),
                         controller: _controller,

@@ -10,6 +10,7 @@ import '../../../core/theme/app_palette.dart';
 import '../../../core/util/lap_time.dart';
 import '../../../core/widgets/brand_mark.dart';
 import '../../../core/widgets/error_retry.dart';
+import '../../../core/widgets/focus_ring_tab.dart';
 import '../../../core/widgets/page_loading_bar.dart';
 import '../../../core/widgets/not_found_state.dart';
 import '../../../core/widgets/track_flag.dart';
@@ -226,7 +227,10 @@ class _SharedBody extends StatelessWidget {
           controller: tabController,
           onTap: onTab,
           labelPadding: _tabLabelPadding,
-          tabs: [for (final tab in kSharedLapTabs) Tab(text: _tabLabels[tab])],
+          // 탭은 글자 폭만큼만(화면 폭으로 늘리면 고른 탭이 화면에서 가장 큰 앰버 덩어리가 된다).
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          tabs: [for (final tab in kSharedLapTabs) focusRingTab(_tabLabels[tab]!)],
         ),
         const SizedBox(height: _sectionGap),
         tab == kLapTabTelemetry

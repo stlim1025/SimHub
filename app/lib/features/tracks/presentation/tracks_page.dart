@@ -17,7 +17,7 @@ import '../../setups/presentation/track_grid.dart';
 
 const String _tracksLabel = 'Tracks';
 const String _errorMessage = '트랙 목록을 불러오지 못했다.';
-const String _emptyMessage = '아직 등록된 트랙이 없다.';
+const String _emptyMessage = '아직 등록된 트랙이 없어요.';
 const double _headingGap = 20;
 const double _toggleGap = 16;
 const String _setupCountPrefix = '셋업';

@@ -25,7 +25,7 @@ const double _tyreLifeStep = 10;
 const double _lapTimePaddingMs = 250;
 const double _lapTimeStepMs = 500;
 
-// -- 이름 ------------------------------------------------------------------------
+// 이름
 
 const Map<String, String> _sessionKindNames = {
   'Practice1': 'Practice 1',
@@ -60,7 +60,7 @@ String gameModeLine(String gameMode, int? seasonNumber) {
   return seasonNumber == null ? mode : '$mode Season $seasonNumber';
 }
 
-// -- 시간 차 ---------------------------------------------------------------------
+// 시간 차
 
 String _two(int value) => value.toString().padLeft(2, '0');
 
@@ -153,7 +153,7 @@ String lapGapText(SessionLap lap) {
   return gap < 0 ? '-${formatGapMs(-gap).substring(1)}' : formatGapMs(gap);
 }
 
-// -- 순위 변동 ---------------------------------------------------------------------
+// 순위 변동
 
 /// 순위 변동 방향(↑ 초록 · ↓ 빨강 · 그대로).
 enum PositionTrend { up, down, same }
@@ -169,7 +169,7 @@ enum PositionTrend { up, down, same }
   return (trend: change > 0 ? PositionTrend.up : PositionTrend.down, text: '${change.abs()}');
 }
 
-// -- 스틴트 그래프 -------------------------------------------------------------------
+// 스틴트 그래프
 
 /// 그래프 점 하나(x = 스틴트 안 랩, y = 값).
 typedef StintPoint = ({int x, double y});
@@ -239,7 +239,7 @@ Iterable<double> _values(List<StintLine> lines) => lines.expand((line) => line.p
   return (min: math.max(0.0, low), max: high);
 }
 
-// -- 엔진 마모 ---------------------------------------------------------------------
+// 엔진 마모
 
 /// Engine Wear 목록(F1Laps 순서). 값이 없으면 null.
 List<({String label, double? value})> engineWearItems(EngineWear wear) => [
@@ -253,7 +253,7 @@ List<({String label, double? value})> engineWearItems(EngineWear wear) => [
       (label: 'Engine Damage', value: wear.engineDamage),
     ];
 
-// -- 패널티 -----------------------------------------------------------------------
+// 패널티
 
 /// PENALTY 칸: `Time Penalty (5s)`, 시간이 없으면 이름만. 이름이 없으면 `-`.
 String penaltyText(SessionPenalty penalty) {

@@ -13,6 +13,10 @@ class AppColors {
   static const Color textPrimary = Color(0xFFECEDEF);
   static const Color textMuted = Color(0xFF8C929C);
 
+  /// 입력칸·선택 상자·체크 버튼처럼 테두리로 알아보는 컨트롤의 테두리. 표면 대비 3:1 이상(`border`는 구분선용이라 더 옅다).
+  static const Color controlBorder = Color(0xFF6B7280);
+  static const Color lightControlBorder = Color(0xFF7C7E76);
+
   /// 밝은 테마의 배경·표면·테두리·글자(docs/14 §7). 강조색은 두 테마가 같다.
   static const Color lightBackground = Color(0xFFEDEDEA);
   static const Color lightSurface = Color(0xFFFFFFFF);
@@ -33,9 +37,6 @@ class AppColors {
   /// 정상·실시간 연결 표시.
   static const Color success = Color(0xFF22E06B);
 
-  /// 초록(`success`) 버튼 위 글자색(설정 화면의 "변경 사항 저장").
-  static const Color onSuccess = Color(0xFF052E16);
-
   /// 오류·무효 표시.
   static const Color danger = Color(0xFFFF5A4F);
 
@@ -47,8 +48,12 @@ class AppColors {
   /// 결과·순위 표에서 내 행의 배경(`accent`를 약 14% 투명도로).
   static const Color playerRow = Color(0x24FFB400);
 
-  /// 세션 최고 랩. 중계 화면의 보라(전체 최고) — `accent` 앰버와 뚜렷이 구분된다.
+  /// 고른 칸의 배경(`accent` 약 14%): 버튼 묶음·체크 버튼·분할 버튼 공통.
+  static const Color selectedFill = Color(0x24FFB400);
+
+  /// 세션 최고 랩. 중계 화면의 보라(전체 최고) — `accent` 앰버와 뚜렷이 구분된다. 밝은 표면에서는 대비 4.5:1 이상인 진한 보라.
   static const Color fastestLap = Color(0xFFB26BFF);
+  static const Color lightFastestLap = Color(0xFF8A3FE0);
 
   /// 타이어 컴파운드(visualCompound).
   static const Color tyreSoft = Color(0xFFEF4444);

@@ -22,8 +22,8 @@ import 'page_heading.dart';
 const String _setupsLabel = 'Setups';
 const String _setupLabel = 'Setup';
 const String _errorMessage = '셋업을 불러오지 못했다.';
-const String _notFoundMessage = '찾을 수 없는 셋업이다.';
-const String _emptyMessage = '이 셋업에는 보여 줄 값이 없다.';
+const String _notFoundMessage = '찾을 수 없는 셋업이에요.';
+const String _emptyMessage = '이 셋업에는 보여 줄 값이 없어요.';
 
 const String _metaTeam = 'Team';
 const String _metaSession = 'Session';

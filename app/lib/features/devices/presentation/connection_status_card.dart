@@ -12,7 +12,7 @@ import '../domain/device_models.dart';
 
 const double _dotSize = 12;
 const double _dotGap = 12;
-const String _title = 'Connection Status';
+const String _title = '연결 상태';
 const String _telemetryAppPath = '/telemetry-app';
 
 /// 연결 상태 카드(docs/11 §7.3). Dashboard와 Telemetry App에서 함께 쓴다.

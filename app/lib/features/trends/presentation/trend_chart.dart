@@ -37,7 +37,7 @@ const double _hoverRingWidth = 2;
 const double _tooltipOffset = 12;
 const double _tooltipPadding = 8;
 const double _tooltipRowGap = 2;
-const double _tooltipRadius = 6;
+const double _tooltipRadius = kCornerRadius;
 const double _tooltipElevation = 4;
 const double _tooltipMaxWidth = 220;
 

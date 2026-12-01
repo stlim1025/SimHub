@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/compact_table.dart';
 import '../domain/session_detail_display.dart';
 import '../domain/session_display.dart';
@@ -173,7 +173,7 @@ class _BestLapText extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: kTabularStyle.copyWith(
-        color: fastest ? AppColors.fastestLap : null,
+        color: fastest ? context.palette.fastestLap : null,
         fontWeight: fastest ? FontWeight.bold : null,
       ),
     );

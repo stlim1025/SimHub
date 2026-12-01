@@ -134,7 +134,7 @@ void main() {
       for (final header in ['TRACK', 'TEAM', 'RESULT', 'TIME']) {
         expect(find.text(header), findsOneWidget, reason: header);
       }
-      expect(find.text('Showing 1 to 15 of 16'), findsOneWidget);
+      expect(find.text('16개 중 1–15'), findsOneWidget);
       expect(find.text('Track 0'), findsOneWidget);
       expect(find.text('Track 14'), findsOneWidget);
       expect(find.text('Track 15'), findsNothing);
@@ -153,7 +153,7 @@ void main() {
       await t.pumpAndSettle();
 
       expect(repo.requests.last, (sessionType: null, page: 2, pageSize: _pageSize));
-      expect(find.text('Showing 16 to 16 of 16'), findsOneWidget);
+      expect(find.text('16개 중 16–16'), findsOneWidget);
       expect(find.text('Track 15'), findsOneWidget);
       expect(_button(t, '다음').onPressed, isNull);
     });
@@ -267,7 +267,7 @@ void main() {
       expect(repo.requests.last, (sessionType: 'Race', page: 1, pageSize: _pageSize));
       expect(_location(router), '/sessions?type=race');
       expect(find.text('Filters: Race'), findsOneWidget);
-      expect(find.text('Showing 1 to 15 of 16'), findsOneWidget);
+      expect(find.text('16개 중 1–15'), findsOneWidget);
     });
 
     testWidgets('SessionsPage_EachFilter_MapsToItsSessionType', (t) async {
@@ -379,7 +379,7 @@ void main() {
         await _pump(t, FakeSessionsRepository(sessions: long), size: const Size(375, 2400), theme: theme);
 
         expect(t.takeException(), isNull, reason: '${theme.brightness}');
-        expect(find.text('Showing 1 to 15 of 16'), findsOneWidget);
+        expect(find.text('16개 중 1–15'), findsOneWidget);
       }
     });
 

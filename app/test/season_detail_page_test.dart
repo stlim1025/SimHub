@@ -289,7 +289,7 @@ void main() {
       expect(find.text('-'), findsNWidgets(4)); // 2·3라운드 DIFF(레이스 / 예선)
 
       // Results·Standings 내용은 아직 없다.
-      expect(find.text('Pts'), findsNothing);
+      expect(find.text('PTS'), findsNothing);
       expect(find.text(_standingsNote), findsNothing);
 
       await t.tap(find.text('Bahrain'));
@@ -711,7 +711,7 @@ void main() {
       // 헤더: 이름 열 + 라운드 + 점수.
       expect(find.text('R1'), findsOneWidget);
       expect(find.text('R2'), findsOneWidget);
-      expect(find.text('Pts'), findsOneWidget);
+      expect(find.text('PTS'), findsOneWidget);
       // 이름 열: 내 행 포함 드라이버 3명.
       expect(find.text('NORRIS'), findsOneWidget);
       expect(find.text('ME'), findsOneWidget);
@@ -766,7 +766,7 @@ void main() {
       expect(_rowColor(t, 'results-name-driver:14'), isNull);
 
       // 마지막 열 = 점수.
-      final ptsDx = t.getTopLeft(find.text('Pts')).dx;
+      final ptsDx = t.getTopLeft(find.text('PTS')).dx;
       expect(ptsDx, greaterThan(t.getTopLeft(find.text('R2')).dx));
       expect(find.descendant(of: find.byKey(const ValueKey('results-row-driver:4')), matching: find.text('43')), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('results-row-player')), matching: find.text('12')), findsOneWidget);
@@ -835,7 +835,7 @@ void main() {
 
       // Season: 순위 표(Standings 탭과 겹친다)는 두지 않고, 넓으면 캘린더에 DATE · WINNER 열을 더한다(기록된 주말만 채운다).
       await _pumpPage(t, repo, size: const Size(1600, 2400));
-      expect(find.text('Podiums'), findsNothing);
+      expect(find.text('PODIUMS'), findsNothing);
       expect(find.text('DATE'), findsOneWidget);
       expect(find.text('WINNER'), findsOneWidget);
       final bahrain = find.byKey(const ValueKey('season-calendar-1'));
@@ -861,12 +861,12 @@ void main() {
       expect(find.text('Drivers'), findsOneWidget);
       expect(find.text('Constructors'), findsOneWidget);
       // Drivers: Pos · Driver · Team · Wins · Podiums · Pts, Constructors: Pos · Team · Wins · Pts.
-      expect(find.text('Pos'), findsNWidgets(2));
-      expect(find.text('Driver'), findsOneWidget);
-      expect(find.text('Team'), findsNWidgets(2));
-      expect(find.text('Wins'), findsNWidgets(2));
-      expect(find.text('Podiums'), findsOneWidget);
-      expect(find.text('Pts'), findsNWidgets(2));
+      expect(find.text('POS'), findsNWidgets(2));
+      expect(find.text('DRIVER'), findsOneWidget);
+      expect(find.text('TEAM'), findsNWidgets(2));
+      expect(find.text('WINS'), findsNWidgets(2));
+      expect(find.text('PODIUMS'), findsOneWidget);
+      expect(find.text('PTS'), findsNWidgets(2));
 
       expect(find.text('NORRIS'), findsOneWidget);
       expect(find.text('ALONSO'), findsOneWidget);
@@ -914,7 +914,7 @@ void main() {
 
       expect(_selectedTab(t), 0);
       expect(find.text('GRAND PRIX'), findsOneWidget);
-      expect(find.text('Pts'), findsNothing);
+      expect(find.text('PTS'), findsNothing);
     });
 
     testWidgets('SeasonDetail_TapTab_ChangesQueryWithoutPushingHistory', (t) async {
@@ -935,7 +935,7 @@ void main() {
 
       expect(_location(router), '/seasons/se1?tab=results');
       expect(_selectedTab(t), 1);
-      expect(find.text('Pts'), findsOneWidget);
+      expect(find.text('PTS'), findsOneWidget);
       expect(updates.last['replace'], isTrue); // Router.neglect: 브라우저 기록에 항목을 쌓지 않는다.
 
       await t.tap(find.text('Standings'));

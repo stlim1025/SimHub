@@ -45,7 +45,7 @@ const String _emptyText = '아직 기록된 레이스가 없어요. 레이스를
 const String _sectorMapSemanticLabel = '섹터와 코너 번호가 적힌 트랙 지도';
 const String _loadFailedText = '최근 레이스를 불러오지 못했어요.';
 
-// -- 크기 ---------------------------------------------------------------------
+// 크기
 
 const double _tilePadding = 20;
 
@@ -356,7 +356,7 @@ class _RaceInfo extends StatelessWidget {
           key: const ValueKey('last-race-best-lap'),
           label: _bestLapLabel,
           value: bestLap == null ? kNoValueText : formatLapTime(bestLap),
-          color: extras.fastestLap ? AppColors.fastestLap : null,
+          color: extras.fastestLap ? context.palette.fastestLap : null,
         ),
         if (pitStops != null)
           _ResultRow(

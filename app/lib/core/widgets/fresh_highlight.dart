@@ -17,7 +17,8 @@ class FreshHighlight extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 1, end: 0),
       duration: kFreshHighlightDuration,
-      curve: Curves.easeIn,
+      // 움직임 줄이기 설정이면 서서히 옅어지지 않고, 같은 시간 동안 칠해 뒀다가 한 번에 지운다.
+      curve: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? const Threshold(1) : Curves.easeIn,
       builder: (context, strength, child) => ColoredBox(
         color: AppColors.freshRow.withValues(alpha: AppColors.freshRow.a * strength),
         child: child,

@@ -10,7 +10,6 @@ import '../domain/user_input_rules.dart';
 
 // 웹 로그인 카드 치수(F1Laps 로그인·가입 화면 참고).
 const double _cardMaxWidth = 512;
-const double _cardRadius = 8;
 const double _bodyPaddingX = 40;
 const double _bodyPaddingTop = 40;
 const double _bodyPaddingBottom = 32;
@@ -102,12 +101,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: _cardMaxWidth),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: BorderRadius.circular(_cardRadius),
-                  border: Border.all(color: palette.border),
-                ),
+              // 다른 화면의 카드와 같은 깎은 패널(테마의 카드 모양).
+              child: Card(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

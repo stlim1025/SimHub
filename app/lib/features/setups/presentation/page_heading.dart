@@ -85,22 +85,54 @@ class PageHeading extends StatelessWidget {
   }
 }
 
-class _CrumbLink extends StatelessWidget {
+/// 이동 경로의 한 칸. 경로가 있으면 키보드로도 닿는 링크다(마우스를 올리거나 포커스가 오면 본문 글자색 + 밑줄).
+class _CrumbLink extends StatefulWidget {
   const _CrumbLink({required this.crumb});
 
   final Crumb crumb;
 
   @override
+  State<_CrumbLink> createState() => _CrumbLinkState();
+}
+
+class _CrumbLinkState extends State<_CrumbLink> {
+  bool _hovered = false;
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: context.palette.textMuted);
-    final path = crumb.path;
-    final text = Text(crumb.label, style: style);
+    final palette = context.palette;
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: palette.textMuted);
+    final path = widget.crumb.path;
     if (path == null) {
-      return text;
+      return Text(widget.crumb.label, style: style);
     }
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(onTap: () => context.go(path), child: text),
+    final active = _hovered || _focused;
+    return FocusableActionDetector(
+      mouseCursor: SystemMouseCursors.click,
+      onShowHoverHighlight: (value) => setState(() => _hovered = value),
+      onShowFocusHighlight: (value) => setState(() => _focused = value),
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            context.go(path);
+            return null;
+          },
+        ),
+      },
+      child: GestureDetector(
+        onTap: () => context.go(path),
+        child: Semantics(
+          link: true,
+          child: Text(
+            widget.crumb.label,
+            style: style?.copyWith(
+              color: active ? palette.textPrimary : palette.textMuted,
+              decoration: active ? TextDecoration.underline : null,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

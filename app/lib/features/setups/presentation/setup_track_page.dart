@@ -24,9 +24,9 @@ import 'setups_page.dart';
 
 const String _setupsLabel = 'Setups';
 const String _errorMessage = '셋업을 불러오지 못했다.';
-const String _emptyMessage = '아직 가져온 셋업이 없다.';
+const String _emptyMessage = '아직 가져온 셋업이 없어요.';
 const String _emptyActionLabel = '트랙 목록으로';
-const String _notFoundMessage = '찾을 수 없는 트랙이다.';
+const String _notFoundMessage = '찾을 수 없는 트랙이에요.';
 const int _httpNotFound = 404;
 const double _headingGap = 20;
 const double _toggleGap = 16;

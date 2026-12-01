@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/page_padding.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/app_notice.dart';
 import '../../../core/widgets/error_retry.dart';
@@ -20,7 +19,7 @@ const double _saveBarBreakpoint = 520;
 const double _buttonMinWidth = 96;
 const double _buttonHeight = 36;
 
-/// 계정 설정(Edit Profile, docs/14 §8): 프로필 · 설정 · 프로필 사진 + 아래에 고정된 저장/취소 바.
+/// 계정 설정(docs/14 §8): 프로필 · 설정 · 프로필 사진 + 아래에 고정된 저장/취소 바.
 /// 사이드바 하단 프로필(사진·이름·"계정 설정")을 누르면 열린다. 결제·비밀번호 변경·계정 삭제는 없다(범위 밖).
 /// 로그인 직후 프로필 조회가 실패해 요약 사용자만 있으면, 폼 대신 프로필을 다시 읽는다(읽기 전에는 저장 바가 없다).
 class SettingsPage extends ConsumerWidget {
@@ -50,7 +49,7 @@ class SettingsPage extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              'Edit Profile',
+                              '계정 설정',
                               style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -131,11 +130,8 @@ class _SaveBar extends ConsumerWidget {
         FilledButton(
           key: const ValueKey('settings-save'),
           onPressed: canAct ? () => _save(ref, form) : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.success,
-            foregroundColor: AppColors.onSuccess,
-            minimumSize: const Size(_buttonMinWidth, _buttonHeight),
-          ),
+          // 다른 화면의 주 버튼과 같은 앰버(테마 기본) — 초록은 상태 표시에만 쓴다.
+          style: FilledButton.styleFrom(minimumSize: const Size(_buttonMinWidth, _buttonHeight)),
           child: state.saving
               ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
               : const Text('변경 사항 저장'),
@@ -158,13 +154,24 @@ class _SaveBar extends ConsumerWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: LayoutBuilder(
-            builder: (context, constraints) => constraints.maxWidth < _saveBarBreakpoint
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [Align(alignment: Alignment.centerLeft, child: status), const SizedBox(height: 8), buttons],
-                  )
-                : Row(children: [Expanded(child: status), buttons]),
+          // 저장·취소가 화면 오른쪽 끝으로 달아나지 않게, 위의 폼과 같은 폭 안에 둔다.
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+              child: LayoutBuilder(
+                builder: (context, constraints) => constraints.maxWidth < _saveBarBreakpoint
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Align(alignment: Alignment.centerLeft, child: status),
+                          const SizedBox(height: 8),
+                          buttons,
+                        ],
+                      )
+                    : Row(children: [Expanded(child: status), buttons]),
+              ),
+            ),
           ),
         ),
       ),

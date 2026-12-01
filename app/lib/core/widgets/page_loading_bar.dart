@@ -93,7 +93,10 @@ class _TopProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const LinearProgressIndicator(
+    // 움직임 줄이기 설정이면 지나가는 막대 대신 가만히 있는 꽉 찬 막대로 불러오는 중임을 알린다.
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return LinearProgressIndicator(
+      value: still ? 1 : null,
       minHeight: kPageLoadingBarHeight,
       color: AppColors.accent,
       backgroundColor: Colors.transparent,

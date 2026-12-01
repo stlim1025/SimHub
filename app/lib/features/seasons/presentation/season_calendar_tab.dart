@@ -43,7 +43,7 @@ const double _sessionMenuTintAlpha = 0.10;
 const double _sessionMenuBorderAlpha = 0.6;
 const double _sessionMenuHoverAlpha = 0.18;
 const double _sessionMenuElevation = 12;
-const double _sessionMenuRadius = 10;
+const double _sessionMenuRadius = kCornerRadius;
 const double _sessionMenuItemHeight = 44;
 const double _menuHintIconSize = 18;
 

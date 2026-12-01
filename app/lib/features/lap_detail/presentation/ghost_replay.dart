@@ -30,7 +30,7 @@ const List<double> kGhostReplaySpeeds = [0.5, 1, 2, 4];
 const double _defaultSpeed = 1;
 
 const EdgeInsets _cardPadding = EdgeInsets.all(16);
-const double _viewRadius = 8;
+const double _viewRadius = kCornerRadius;
 const double _controlsGap = 12;
 const double _controlSpacing = 8;
 

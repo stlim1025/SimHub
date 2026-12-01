@@ -7,12 +7,14 @@ import '../domain/lap_compare.dart';
 
 const double _controlGap = 8;
 const double _menuIconSize = 18;
-const double _faceRadius = 6;
+const double _faceRadius = kCornerRadius;
+const double _labelGap = 6;
 const EdgeInsets _facePadding = EdgeInsets.symmetric(horizontal: 10, vertical: 6);
 
 const String _comparePrefix = 'Compare with: ';
 const String _filterLabel = 'Filter by';
 const String _lapIdDialogTitle = '비교할 랩 ID';
+const String _lapIdLabel = '랩 ID';
 const String _lapIdHint = '랩 ID 또는 랩 상세 주소를 붙여 넣으세요';
 const String _lapIdInvalid = '랩 ID 형식이 아니에요';
 const String _cancelLabel = '취소';
@@ -119,7 +121,7 @@ class _MenuButtonFace extends StatelessWidget {
     return Container(
       padding: _facePadding,
       decoration: BoxDecoration(
-        border: Border.all(color: palette.border),
+        border: Border.all(color: palette.controlBorder),
         borderRadius: BorderRadius.circular(_faceRadius),
       ),
       child: Row(
@@ -173,12 +175,21 @@ class _LapIdDialogState extends State<_LapIdDialog> {
   Widget build(BuildContext context) {
     return WebDialog(
       title: _lapIdDialogTitle,
-      content: TextField(
-        key: const ValueKey('compare-lap-id-field'),
-        controller: _controller,
-        autofocus: true,
-        decoration: InputDecoration(hintText: _lapIdHint, errorText: _error),
-        onSubmitted: (_) => _submit(),
+      // 안내 글자(hint)는 입력을 시작하면 사라지므로, 입력칸 위에 늘 보이는 이름표를 둔다.
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(_lapIdLabel, style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: _labelGap),
+          TextField(
+            key: const ValueKey('compare-lap-id-field'),
+            controller: _controller,
+            autofocus: true,
+            decoration: InputDecoration(hintText: _lapIdHint, errorText: _error),
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
       ),
       actions: [
         const WebDialogCancelButton(label: _cancelLabel),

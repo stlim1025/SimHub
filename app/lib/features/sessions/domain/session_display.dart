@@ -20,7 +20,7 @@ const int _msPerMinute = _msPerSecond * _secondsPerMinute;
 const int _minutesPerHour = 60;
 const int _msPerHour = _msPerMinute * _minutesPerHour;
 
-// -- 필터 (`/sessions?type=`) ------------------------------------------------
+// 필터 (`/sessions?type=`)
 
 const String kSessionFilterAll = 'all';
 const String kSessionFilterRace = 'race';
@@ -50,7 +50,7 @@ String normalizeSessionFilter(String? value) =>
 /// 필터에 해당하는 API `sessionType`. `all`·모르는 값은 null(전체).
 String? sessionTypeForFilter(String filter) => _sessionTypeByFilter[filter];
 
-// -- 세션 상세 주소 (`/sessions/:id?from=`) -----------------------------------
+// 세션 상세 주소 (`/sessions/:id?from=`)
 
 /// 세션 상세 주소의 `from` 쿼리 값: 시즌 화면의 세션 칩에서 열었다는 표시. 뒤로 가기가 그 시즌으로 돌아간다(docs/12 §8.1).
 const String kSessionFromSeason = 'season';
@@ -76,7 +76,7 @@ String sessionLocation(String sessionId, {bool fromSeason = false, String tab = 
 /// 세션 셋업 화면 주소(`/sessions/:id/setup`). 세션 상세 Details 카드의 View Setup이 연다.
 String sessionSetupLocation(String sessionId) => '/sessions/$sessionId/setup';
 
-// -- 라벨 --------------------------------------------------------------------
+// 라벨
 
 const Map<String, String> _sessionKindLabels = {
   'Practice1': 'P1',
@@ -151,7 +151,7 @@ String gameModeLabel(String mode) => switch (mode) {
       _ => 'Other',
     };
 
-// -- 시간·gap ----------------------------------------------------------------
+// 시간·gap
 
 String _two(int value) => value.toString().padLeft(2, '0');
 
@@ -191,7 +191,7 @@ String penaltyLabel(int numPenalties, int penaltiesTimeMs) {
   return '+${seconds}s ($numPenalties)';
 }
 
-// -- Time/Gap 열 -------------------------------------------------------------
+// Time/Gap 열
 
 /// Time/Gap의 기준 행(docs/12 §8.4).
 /// 레이스: 순위가 가장 앞이면서 Finished·Active인 행. 그 밖(연습·예선): 베스트 랩이 가장 빠른 행(상태·순위 무관).

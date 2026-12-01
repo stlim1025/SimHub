@@ -14,7 +14,7 @@ import '../../laps/domain/lap_models.dart';
 import '../../sessions/presentation/session_widgets.dart';
 import '../domain/dashboard_home.dart';
 
-const String _title = 'Personal Bests';
+const String _title = '트랙별 최고 기록';
 const String _emptyText = '트랙별 최고 랩이 아직 없어요. 유효한 랩을 달리면 여기에 표시돼요.';
 const String _loadFailedText = '트랙별 최고 랩을 불러오지 못했어요.';
 const String _lapCountSuffix = '랩';
@@ -103,7 +103,7 @@ class _BestRow extends StatelessWidget {
             const SizedBox(width: _lapCountGap),
             Text(
               best == null ? kLapNoValueText : formatLapTime(best),
-              style: kTabularStyle.copyWith(fontWeight: FontWeight.w700, color: AppColors.fastestLap),
+              style: kTabularStyle.copyWith(fontWeight: FontWeight.w700, color: palette.fastestLap),
             ),
           ],
         ),

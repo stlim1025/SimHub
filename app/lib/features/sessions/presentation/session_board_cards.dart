@@ -10,7 +10,7 @@ import '../domain/session_models.dart';
 import 'session_widgets.dart';
 import 'tyre_stint_cards.dart' show stintLineColor;
 
-// -- 공통 ---------------------------------------------------------------------------
+// 공통
 
 const double _tagFontSize = 14;
 const double _tagLetterSpacing = 0.6;
@@ -34,7 +34,7 @@ class _CardTag extends StatelessWidget {
       );
 }
 
-// -- Position · 내 순위 변화 --------------------------------------------------------------
+// Position · 내 순위 변화
 
 const String _positionTitle = 'Position';
 const String _positionTag = '내 순위 변화';
@@ -276,7 +276,7 @@ enum _Align { rightMiddle, leftMiddle, topCenter, bottomCenter }
 /// 글자 크기를 모를 때(테마 labelSmall 없음)의 기본값.
 const double _defaultLabelSize = 12;
 
-// -- Tyre Stints · 모든 차 ------------------------------------------------------------
+// Tyre Stints · 모든 차
 
 const String _stintsTitle = 'Tyre Stints';
 const String _stintsEmpty = '이 세션에는 타이어 스틴트 데이터가 없어요.';
@@ -427,7 +427,7 @@ class _StintBar extends StatelessWidget {
   }
 }
 
-// -- Race Review · 핵심 장면 -----------------------------------------------------------
+// Race Review · 핵심 장면
 
 const String _momentsTitle = 'Race Review';
 const String _momentsTag = '핵심 장면';

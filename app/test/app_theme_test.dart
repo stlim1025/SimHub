@@ -109,6 +109,23 @@ void main() {
     }
   });
 
+  test('컨트롤 테두리(입력칸·선택 상자·체크 버튼)는 두 테마의 표면·배경 위에서 3:1 이상이다', () {
+    const minBoundaryContrast = 3.0;
+    for (final palette in [AppPalette.dark, AppPalette.light]) {
+      for (final background in [palette.surface, palette.background]) {
+        expect(_contrast(palette.controlBorder, background), greaterThanOrEqualTo(minBoundaryContrast));
+      }
+    }
+  });
+
+  test('최고 기록 보라 글자는 두 테마의 표면·배경 위에서 4.5:1 이상이다', () {
+    for (final palette in [AppPalette.dark, AppPalette.light]) {
+      for (final background in [palette.surface, palette.background]) {
+        expect(_contrast(palette.fastestLap, background), greaterThanOrEqualTo(_minTextContrast));
+      }
+    }
+  });
+
   test('밝은 팔레트의 글자색은 밝은 배경·표면 위에서 4.5:1 이상이다', () {
     const palette = AppPalette.light;
     final textColors = {

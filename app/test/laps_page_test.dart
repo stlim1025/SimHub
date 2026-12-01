@@ -346,7 +346,7 @@ void main() {
       await _tapAndSettle(t, find.text('유효 랩만'));
 
       expect(repo.requests.last, (trackId: 't1', sort: 'recent', validOnly: true, page: 1, pageSize: _trackPageSize));
-      expect(find.text('Showing 1 to 15 of 20'), findsOneWidget);
+      expect(find.text('20개 중 1–15'), findsOneWidget);
 
       await _tapAndSettle(t, find.text('다음'));
       expect(find.byIcon(Icons.cancel), findsNothing);
@@ -365,7 +365,7 @@ void main() {
       await _pump(t, FakeLapsRepository(laps: _manyLaps(20)), initialLocation: trackPath);
 
       expect(find.byType(PaginationBar), findsOneWidget);
-      expect(find.text('Showing 1 to 15 of 20'), findsOneWidget);
+      expect(find.text('20개 중 1–15'), findsOneWidget);
       expect(_button(t, '이전').onPressed, isNull);
       expect(_button(t, '다음').onPressed, isNotNull);
     });
@@ -376,7 +376,7 @@ void main() {
 
       await _tapAndSettle(t, find.text('다음'));
       expect(repo.requests.last.page, 2);
-      expect(find.text('Showing 16 to 20 of 20'), findsOneWidget);
+      expect(find.text('20개 중 16–20'), findsOneWidget);
       expect(_button(t, '다음').onPressed, isNull);
 
       await _tapAndSettle(t, find.text('이전'));
@@ -455,7 +455,7 @@ void main() {
         expect(find.text('MODE'), findsNothing);
         expect(find.byTooltip('날씨'), findsNothing);
         expect(find.text('Challenge Career'), findsNothing);
-        expect(find.text('Showing 1 to 15 of 20'), findsOneWidget);
+        expect(find.text('20개 중 1–15'), findsOneWidget);
       }
     });
   });

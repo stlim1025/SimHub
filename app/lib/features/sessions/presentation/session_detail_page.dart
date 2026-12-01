@@ -10,6 +10,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/compact_table.dart' show kCompactRowHeight;
 import '../../../core/widgets/error_retry.dart';
+import '../../../core/widgets/focus_ring_tab.dart';
 import '../../../core/widgets/page_loading_bar.dart';
 import '../../../core/widgets/not_found_state.dart';
 import '../../../core/widgets/track_flag.dart';
@@ -280,7 +281,10 @@ class _SessionCards extends StatelessWidget {
           child: TabBar(
             controller: tabController,
             onTap: onTab,
-            tabs: [for (final tab in kSessionTabs) Tab(text: _tabLabels[tab])],
+            // 탭은 글자 폭만큼만(화면 폭으로 늘리면 고른 탭이 화면에서 가장 큰 앰버 덩어리가 된다).
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [for (final tab in kSessionTabs) focusRingTab(_tabLabels[tab]!)],
           ),
         ),
         const SizedBox(height: _sectionGap),
@@ -341,8 +345,8 @@ class _RaceReviewTab extends ConsumerWidget {
 /// - 1500px 이상(B안 보드): 레이스는 [Final Classification(5칸) | 순위 그래프 / (스틴트 | 핵심 장면)(7칸)] ·
 ///   [Details | Engine Wear | Penalties] · [Tyre Life | Lap Times] · [Laps]. 보드 오른쪽 카드가 없으면(예선·연습)
 ///   [Details | Engine Wear | Penalties] · [Final Classification | Laps] · [Tyre Life | Lap Times].
-/// - 900px 이상(2열): [Details | Final Classification] · 순위 그래프 · [스틴트 | 핵심 장면] · Laps · [Engine Wear | Tyre Life] ·
-///   [Lap Times | Penalties].
+/// - 900px 이상(2열): [Details / Engine Wear / Penalties | Final Classification] · 순위 그래프 · [스틴트 | 핵심 장면] · Laps ·
+///   [Tyre Life | Lap Times].
 /// - 그 미만은 1열.
 /// 핵심 장면은 장면이 하나도 없으면 빠진다(모든 차 표본이 있으면 하이라이트의 내 장면도 담는다).
 class _ResultCards extends ConsumerWidget {
@@ -429,12 +433,19 @@ class _ResultCards extends ConsumerWidget {
                 ];
         } else if (constraints.maxWidth >= kSessionDetailTwoColumnWidth) {
           rows = [
-            _Pair(details, classification()),
+            // 순위표(20행)는 Details보다 훨씬 길다 — 왼쪽 열에 짧은 카드 셋을 쌓아 두 열의 높이를 맞춘다
+            // (Details만 나란히 두면 그 카드 아래 절반이 빈다).
+            EqualHeightRow(
+              gap: _cardGap,
+              children: [
+                FillColumn(gap: _cardGap, children: [details, engine, penalties]),
+                classification(),
+              ],
+            ),
             ?chart(),
             ?sideRow,
             laps,
-            _Pair(engine, tyreLife),
-            _Pair(lapTimes, penalties),
+            _Pair(tyreLife, lapTimes),
           ];
         } else {
           rows = [details, classification(), ?chart(), ...sideCards, laps, engine, tyreLife, lapTimes, penalties];

@@ -12,7 +12,7 @@ const double _panelOpacity = 0.88;
 const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
 const double _letterSpacing = 0.4;
 
-// -- 순위표(방송 타워) 설계 치수 ------------------------------------------------------------
+// 순위표(방송 타워) 설계 치수
 // 참고한 중계 그래픽(F1TV-HUD-Reworked 리더보드)의 픽셀 단위 그대로 그리고, 화면에서는 재생 화면 높이에 맞춰
 // 통째로 키우거나 줄인다([broadcastTowerWidth]). 아래 값은 모두 그 설계 단위다.
 
@@ -303,7 +303,8 @@ class BroadcastStandingsTower extends StatelessWidget {
               : widthScale;
           return TweenAnimationBuilder<double>(
             tween: Tween(end: math.max(0, math.min(widthScale, heightScale))),
-            duration: _towerScaleDuration,
+            // 움직임 줄이기 설정이면 순위표 크기를 서서히 바꾸지 않고 바로 맞춘다.
+            duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : _towerScaleDuration,
             curve: Curves.easeOut,
             builder: (context, scale, _) {
               final emptyHeight = broadcastTowerDesignHeight(0, banner: banner != null);

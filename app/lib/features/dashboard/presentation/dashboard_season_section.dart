@@ -24,7 +24,7 @@ import '../domain/dashboard_season.dart';
 
 const String _activeTitle = '진행 중인 시즌';
 const String _latestTitle = '최근 시즌';
-const String _viewSeasonLabel = 'View season';
+const String _viewSeasonLabel = '시즌 보기';
 const String _recentResultsTitle = '최근 결과';
 const String _standingsTitle = '드라이버 순위';
 const String _nextRoundLabel = '다음 라운드';
@@ -41,7 +41,7 @@ const String _winsLabel = '우승';
 const String _podiumsLabel = '포디움';
 const String _roundsLabel = '라운드';
 
-// -- 크기 ---------------------------------------------------------------------
+// 크기
 
 const double _sectionGap = 8;
 const double _cardGap = 16;
@@ -200,7 +200,7 @@ Widget _withFiller(int rows, Widget table) => rows <= 0
         children: [table, SizedBox(height: rows * _tableRowExtent)],
       );
 
-// -- 요약 카드 ------------------------------------------------------------------
+// 요약 카드
 
 /// 시즌 이름 + 팀·드라이버, 순위·포인트·선두와 차이·우승·포디움·라운드, 다음 라운드.
 class _SeasonSummaryCard extends StatelessWidget {
@@ -338,7 +338,7 @@ class _Stat extends StatelessWidget {
   }
 }
 
-// -- 최근 결과 -------------------------------------------------------------------
+// 최근 결과
 
 /// 최근 달린 라운드: 라운드 · 그랑프리 · 예선 · 레이스 · 포인트(좁으면 라운드 열은 숨긴다). 줄을 누르면 그 주말 본 레이스(없으면 첫 세션).
 class _RecentResultsCard extends StatelessWidget {
@@ -437,7 +437,7 @@ class _Position extends StatelessWidget {
   }
 }
 
-// -- 드라이버 순위 ----------------------------------------------------------------
+// 드라이버 순위
 
 /// 위쪽 순위 + 내 앞뒤(내 줄은 강조). 1·2·3위 순위 숫자는 금·은·동, 이름 옆에 선두 대비 포인트 막대(팀 색, 내 막대는 강조색).
 class _StandingsCard extends StatelessWidget {

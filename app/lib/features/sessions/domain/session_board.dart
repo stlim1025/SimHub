@@ -42,7 +42,7 @@ String compoundLetter(String? compound) =>
 /// 내 결과 행(`isPlayer`). 없으면 null.
 SessionResult? myResultOf(SessionDetail detail) => detail.results.where((r) => r.isPlayer).firstOrNull;
 
-// -- KPI 띠 ------------------------------------------------------------------------
+// KPI 띠
 
 /// KPI 글자 색 종류. 화면이 팔레트 색으로 바꾼다(강조 = 앰버, fastest = 보라).
 enum KpiTone { normal, accent, fastest, success, danger, muted }
@@ -259,7 +259,7 @@ SessionKpi? _pointsKpi(SessionDetail detail, SessionResult? me) {
   return SessionKpi(id: SessionKpiId.points, label: 'Points', value: '$points', sub: sub);
 }
 
-// -- 피트 스톱 ---------------------------------------------------------------------
+// 피트 스톱
 
 /// 내 피트 스톱 하나: 인 랩, 바꾸기 전·후 컴파운드(모르면 null), 손실(ms, 모르면 null).
 typedef PitStopSummary = ({int lap, String? fromCompound, String? toCompound, int? lossMs});
@@ -313,7 +313,7 @@ List<PitStopSummary> myPitStops(SessionDetail detail) {
   return stops;
 }
 
-// -- 내 순위 변화 그래프 ---------------------------------------------------------------
+// 내 순위 변화 그래프
 
 /// 순위 그래프 점 하나(랩 끝 순위).
 typedef LapPositionPoint = ({int lap, int position});
@@ -396,7 +396,7 @@ List<int> lapTicks(int minLap, int maxLap) {
   ];
 }
 
-// -- 모든 차 타이어 스틴트 --------------------------------------------------------------
+// 모든 차 타이어 스틴트
 
 /// 스틴트 막대 한 칸(컴파운드 · 첫 랩 · 마지막 랩).
 typedef StintSegment = ({String compound, int startLap, int endLap});
@@ -418,7 +418,7 @@ List<StintSegment> stintSegmentsOf(SessionResult row) {
   return segments;
 }
 
-// -- 핵심 장면 ----------------------------------------------------------------------
+// 핵심 장면
 
 /// 핵심 장면 종류.
 enum KeyMomentKind { start, overtake, overtaken, collision, crash, retirement, safetyCar, virtualSafetyCar, redFlag, pit, penalty }

@@ -207,7 +207,7 @@ void main() {
     testWidgets('트랙이 없으면 빈 상태', (t) async {
       await _pump(t, '/tracks');
 
-      expect(find.text('아직 등록된 트랙이 없다.'), findsOneWidget);
+      expect(find.text('아직 등록된 트랙이 없어요.'), findsOneWidget);
     });
 
     testWidgets('트랙 칸: 라운드 번호(역방향은 번호 없이 뒤)·서킷 이름·Dry 셋업 수(없으면 비움), Dry가 기본', (t) async {
@@ -412,8 +412,8 @@ void main() {
         ),
       );
 
-      expect(find.text('아직 이 트랙의 Time Trial 기록이 없다.'), findsOneWidget);
-      expect(find.text('이 트랙에서 달린 랩이 아직 없다.'), findsOneWidget);
+      expect(find.text('아직 이 트랙의 Time Trial 기록이 없어요.'), findsOneWidget);
+      expect(find.text('이 트랙에서 달린 랩이 아직 없어요.'), findsOneWidget);
       expect(
         find.descendant(of: find.byKey(const ValueKey('track-stat-My best lap')), matching: find.text('-')),
         findsOneWidget,
@@ -546,7 +546,7 @@ void main() {
     testWidgets('Theoretical Best: 계산할 랩이 없으면 안내', (t) async {
       await _pump(t, '/tracks/au', tracksRepo: FakeTracksRepository(overviews: {'au': trackOverviewOf()}));
 
-      expect(find.text('이론상 최고 랩은 텔레메트리가 온전히 기록된 유효한 Time Trial·예선 랩으로 계산한다. 이 트랙에는 아직 그런 랩이 없다.'), findsOneWidget);
+      expect(find.text('이론상 최고 랩은 텔레메트리가 온전히 기록된 유효한 Time Trial·예선 랩으로 계산해요. 이 트랙에는 아직 그런 랩이 없어요.'), findsOneWidget);
     });
 
     testWidgets('없는 트랙이면 404 상태', (t) async {

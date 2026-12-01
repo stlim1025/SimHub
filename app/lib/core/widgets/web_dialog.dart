@@ -4,7 +4,6 @@ import '../theme/app_palette.dart';
 
 const double _maxWidth = 460;
 const double _screenInset = 16;
-const double _radius = 8;
 const double _titleFontSize = 16;
 const double _headerPaddingLeft = 20;
 const double _headerPaddingRight = 8;
@@ -52,15 +51,15 @@ class WebDialog extends StatelessWidget {
       backgroundColor: palette.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_radius)),
+      // 카드와 같은 깎은 패널 모양(오른쪽 위).
+      shape: chamferedPanel(),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: _maxWidth),
         child: DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: palette.surface,
-            borderRadius: BorderRadius.circular(_radius),
-            border: Border.all(color: palette.border),
-            boxShadow: [
+            shape: chamferedPanel(side: BorderSide(color: palette.border)),
+            shadows: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: _shadowAlpha),
                 blurRadius: _shadowBlur,
