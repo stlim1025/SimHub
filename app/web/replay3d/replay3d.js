@@ -1,13 +1,21 @@
 // 다시보기 3D 화면(three.js). 무엇을 그릴지는 앱(Dart)이 정하고, 이 모듈은 받은 트랙 메시와 매 프레임 상태를 그리기만 한다.
 // 프레임 상태(Float32Array): [눈 XYZ, 목표 XYZ, 세로 화각(rad), 차 수, 차마다 (X, Y, Z, 진행 방향, 기울기, R, G, B, 불투명도,
-// 스티어 −1~1, 달린 거리(m), 타이어 띠 R, G, B(모르면 R = −1), 옆 기울기(rad, 차 +Z 쪽이 높으면 +))].
+// 스티어 −1~1, 달린 거리(m), 타이어 띠 R, G, B(모르면 R = −1), 옆 기울기(rad, 차 +Z 쪽이 높으면 +),
+// DRS 열림(0/1), 브레이크 0~1, 속도(m/s), 먼지(차 +Z 쪽 바퀴 종류 + 3 × −Z 쪽 바퀴 종류, 종류는 effects.js의 Dust))].
 import * as THREE from '../vendor/three/three.module.js';
-import { buildCarAssets, buildEnvironment, makeCar } from './car.js';
+import { REAR_WHEEL, buildCarAssets, buildEnvironment, makeCar } from './car.js';
+import { buildDust } from './effects.js';
 import { HORIZON_COLOR, Surface, buildGroundMaterial, buildSky, buildTrackMaterials } from './track.js';
 
 const CAMERA_FIELDS = 7;
 const HEADER_FIELDS = CAMERA_FIELDS + 1;
-const CAR_STRIDE = 15;
+const CAR_STRIDE = 19;
+/** 먼지 칸에서 한쪽 바퀴 종류가 차지하는 자리 수(3진수 한 자리). */
+const DUST_BASE = 3;
+/** 먼지가 피어오르기 시작하는 높이(노면 위, m). 둥근 얼룩의 아래 절반이 땅에 묻히지 않을 만큼 띄운다. */
+const DUST_LIFT_M = 0.5;
+/** 그리기 사이가 이보다 길면(초) 재생이 멈췄거나 건너뛴 것으로 보고 효과 시계를 멈춘다. */
+const EFFECT_GAP_S = 0.25;
 
 const NEAR_M = 0.3;
 const FAR_M = 2500;
@@ -33,15 +41,17 @@ const SHADOW_BIAS = -0.0004;
 const SHADOW_NORMAL_BIAS = 0.03;
 
 /**
- * 재생 중 프레임이 밀리면 한 단계씩 낮추는 품질(되돌리지 않는다): 픽셀 비율 상한과 그림자.
+ * 재생 중 프레임이 밀리면 한 단계씩 낮추는 품질(되돌리지 않는다): 픽셀 비율 상한, 그림자, 먼지 양(0 = 끔).
  * 앱이 재생 중에는 매 화면 갱신마다 그리라고 부르므로, 부른 간격이 곧 프레임 간격이다.
  */
 const QUALITY_LEVELS = [
-  { pixelRatio: MAX_PIXEL_RATIO, shadows: true },
-  { pixelRatio: 1.5, shadows: true },
-  { pixelRatio: 1, shadows: true },
-  { pixelRatio: 1, shadows: false },
+  { pixelRatio: MAX_PIXEL_RATIO, shadows: true, dust: 1 },
+  { pixelRatio: 1.5, shadows: true, dust: 1 },
+  { pixelRatio: 1, shadows: true, dust: 0.5 },
+  { pixelRatio: 1, shadows: false, dust: 0 },
 ];
+/** 휴대폰은 처음부터 먼지를 절반만 낸다. */
+const PHONE_DUST_RATE = 0.5;
 /** 이만큼 프레임을 모아 평균 간격을 본다. */
 const QUALITY_WINDOW_FRAMES = 90;
 /** 평균 간격이 이보다 길면(약 40fps 밑) 한 단계 낮춘다. */
@@ -114,6 +124,11 @@ export function createReplayScene(container) {
   // 물리 기반 재질(차 칠·트랙)에 비치는 하늘.
   scene.environment = buildEnvironment(renderer, SUN_DIRECTION);
   const carAssets = buildCarAssets();
+  const dust = buildDust(scene);
+  dust.setRate(phone ? PHONE_DUST_RATE : QUALITY_LEVELS[0].dust);
+  const wheelSpot = new THREE.Vector3();
+  const viewSize = new THREE.Vector2();
+  let lastDraw = 0;
 
   // 그림자 지도 한 칸 단위로 해를 옮겨, 카메라가 움직여도 그림자 가장자리가 떨리지 않게 한다.
   const lightRight = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIRECTION).normalize();
@@ -167,6 +182,7 @@ export function createReplayScene(container) {
     renderer.setPixelRatio(Math.min(deviceRatio, level.pixelRatio));
     renderer.shadowMap.enabled = level.shadows;
     sun.castShadow = level.shadows;
+    dust.setRate(phone ? Math.min(PHONE_DUST_RATE, level.dust) : level.dust);
     console.info(`replay3d: quality ${quality} (average frame ${average.toFixed(1)} ms)`);
   }
 
@@ -213,6 +229,8 @@ export function createReplayScene(container) {
     if (trackMaterials) {
       for (const m of Object.values(trackMaterials)) {
         m.map?.dispose();
+        // 넓은 얼룩·고무 지도 무늬(여러 재질이 함께 쓰는 것은 두 번 지워도 된다).
+        for (const t of m.userData.textures || []) t.dispose();
         m.dispose();
       }
       trackMaterials = null;
@@ -225,10 +243,34 @@ export function createReplayScene(container) {
     }
   }
 
-  /** 면 종류별 층(같은 순서의 배열: 종류 번호, 위치, 무늬 좌표, 꼭짓점 색), 넓은 바닥 색, 가장 낮은 노면 높이, 시가지인지. */
-  function setTrack(surfaces, positions, uvs, colors, groundRgb, minElevation, street) {
+  /**
+   * 면 종류별 층(같은 순서의 배열: 종류 번호, 위치, 무늬 좌표, 꼭짓점 색), 넓은 바닥 색, 가장 낮은 노면 높이, 시가지인지,
+   * 고무 지도([rubber] = 한 칸 1바이트 격자 [rubberWidth] × [rubberHeight], 가로 = 트랙 길이 [rubberLengthM],
+   * 세로 = 중심선 좌우 ±[rubberHalfWidthM]. 없으면 빈 배열).
+   */
+  function setTrack(
+    surfaces,
+    positions,
+    uvs,
+    colors,
+    groundRgb,
+    minElevation,
+    street,
+    rubber,
+    rubberWidth,
+    rubberHeight,
+    rubberLengthM,
+    rubberHalfWidthM,
+  ) {
     clearTrack();
-    trackMaterials = buildTrackMaterials(renderer, street);
+    dust.clear();
+    trackMaterials = buildTrackMaterials(
+      renderer,
+      street,
+      rubber && rubber.length > 0
+        ? { data: rubber, width: rubberWidth, height: rubberHeight, lengthM: rubberLengthM, halfWidthM: rubberHalfWidthM }
+        : null,
+    );
     for (let k = 0; k < surfaces.length; k++) {
       const surface = surfaces[k];
       const geometry = new THREE.BufferGeometry();
@@ -267,6 +309,12 @@ export function createReplayScene(container) {
       groundMaterial.follow(state[3], state[5]);
     }
 
+    // 효과(DRS 날개·브레이크 열·먼지)가 흐르는 시간: 그리기 사이 간격. 멈췄다 다시 그리거나 건너뛰면 0으로 본다.
+    const gap = (start - lastDraw) / 1000;
+    lastDraw = start;
+    const dt = gap > 0 && gap <= EFFECT_GAP_S ? gap : 0;
+    if (gap > EFFECT_GAP_S) dust.clear();
+
     const count = state[CAMERA_FIELDS];
     while (cars.length < count) {
       const car = makeCar(carAssets);
@@ -286,7 +334,21 @@ export function createReplayScene(container) {
       car.setOpacity(state[o + 8]);
       car.setWheels(state[o + 9], state[o + 10]);
       car.setTyre(state[o + 11], state[o + 12], state[o + 13]);
+      const speedMps = state[o + 17];
+      car.setEffects(state[o + 15] > 0.5, state[o + 16], speedMps, dt);
+      // 포장 밖을 달리는 쪽 뒷바퀴에서 먼지를 낸다(반투명 고스트는 내지 않는다).
+      const dustCode = state[o + 8] < 1 ? 0 : Math.round(state[o + 18]);
+      if (dustCode > 0 && dt > 0) {
+        car.group.updateMatrixWorld();
+        for (const [side, kind] of [[1, dustCode % DUST_BASE], [-1, Math.floor(dustCode / DUST_BASE)]]) {
+          if (kind === 0) continue;
+          wheelSpot.set(REAR_WHEEL.x, DUST_LIFT_M, side * REAR_WHEEL.z).applyMatrix4(car.group.matrixWorld);
+          dust.emit(k * 2 + (side > 0 ? 0 : 1), wheelSpot.x, wheelSpot.y, wheelSpot.z, kind, speedMps, dt);
+        }
+      }
     }
+    // 점 크기는 그리기 버퍼 화소 단위다(기기 픽셀 비율이 곱해진 높이).
+    dust.update(dt, renderer.getDrawingBufferSize(viewSize).y, (camera.fov * Math.PI) / 180);
     renderer.render(scene, camera);
     frameMs = performance.now() - start;
   }
@@ -308,6 +370,7 @@ export function createReplayScene(container) {
       viewport.disconnect();
       document.removeEventListener('visibilitychange', showAgain);
       clearTrack();
+      dust.dispose();
       for (const car of cars) car.dispose();
       renderer.dispose();
       // 브라우저가 한 번에 여는 WebGL 컨텍스트 수에 한도가 있어, 시점을 오가며 쌓이지 않게 바로 돌려준다.

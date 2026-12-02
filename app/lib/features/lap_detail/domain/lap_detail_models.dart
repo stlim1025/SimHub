@@ -364,6 +364,10 @@ const String kErsDeployModeChannel = 'ersDeployMode';
 
 /// extra 채널: 바퀴별 노면 종류(FL·FR·RL·RR). 값 1 = 연석(Rumble) — `shared/telemetry/f1_25_udp_spec.md`.
 const List<String> kSurfaceTypeChannels = ['surfaceTypeFL', 'surfaceTypeFR', 'surfaceTypeRL', 'surfaceTypeRR'];
+
+/// extra 채널: DRS가 켜져 있는지(0/1) — `shared/telemetry/f1_25_udp_spec.md` §6. 이 값 이상이면 열린 것으로 본다.
+const String kDrsChannel = 'drs';
+const double _drsOnThreshold = 0.5;
 const int kSurfaceRumble = 1;
 
 /// 랩 시간 순서를 깨는 표본 번호(오름차순): 마지막 정상 표본보다 시간이 줄었거나(예: 0으로 떨어짐),
@@ -411,6 +415,7 @@ class LapTrace {
     this.kerbContact = const [],
     this.kerbContactLeft = const [],
     this.kerbContactRight = const [],
+    this.drsOpen = const [],
   });
 
   final String lapId;
@@ -474,6 +479,11 @@ class LapTrace {
   /// 연석을 어느 쪽 바퀴로 밟았는지까지 아는지(다시보기가 연석을 그 쪽 도로 끝에 그린다).
   bool get hasKerbSides => length > 0 && kerbContactLeft.length == length && kerbContactRight.length == length;
 
+  /// 표본마다 DRS(뒷날개 플랩)가 열려 있었는지(extra `drs` 채널). 기록이 없으면 비어 있다.
+  final List<bool> drsOpen;
+
+  bool get hasDrs => length > 0 && drsOpen.length == length;
+
   bool get isEmpty => length == 0;
 
   /// 표본 [index]의 랩 거리(m).
@@ -524,6 +534,7 @@ class LapTrace {
       kerbContact: _kerbContact(wheels, length),
       kerbContactLeft: _kerbContact(wheels, length, only: _leftWheels),
       kerbContactRight: _kerbContact(wheels, length, only: _rightWheels),
+      drsOpen: List.unmodifiable(extraChannel(kDrsChannel, discrete: true).map((v) => v >= _drsOnThreshold)),
     );
   }
 

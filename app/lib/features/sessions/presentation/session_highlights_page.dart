@@ -386,6 +386,13 @@ class _HighlightsPlayerState extends State<HighlightsPlayer> with SingleTickerPr
   late final ReplayTrack3d _track = ReplayTrack3d.build(_buildCircuit());
   late final List<ReplayGridSlot>? _grid = _startGrid(widget.highlights);
 
+  /// 3D 화면의 아스팔트 고무 자국 바탕: 모든 차 표본에서 나온 레이싱 라인(없으면 굽지 않는다).
+  late final List<List<Offset>> _rubberLines = [if (widget.trackSamples case final samples?) samples.line];
+
+  /// [car]의 DRS(뒷날개 플랩)가 열려 있는지를 시간으로 읽는 함수. 하이라이트 표본의 DRS 표시를 쓴다.
+  ReplayDrsAt? _drsOf(ReplayCar car) =>
+      car is TimedCarPath ? (elapsedMs) => car.boostAt(elapsedMs) == HighlightBoost.drs : null;
+
   /// 내 랩 주행선에서 찾은 코너(중심 차의 지금 코너 이름표).
   late List<LapCorner> _corners = resolveLapCorners(widget.trace, widget.officialCorners);
   late HighlightReel _reel = widget.highlights.mine.isEmpty ? HighlightReel.race : HighlightReel.mine;
@@ -809,9 +816,11 @@ class _HighlightsPlayerState extends State<HighlightsPlayer> with SingleTickerPr
     return ReplayThreeView(
       track: _track,
       grid: _grid,
+      rubberLines: _rubberLines,
       cars: [
-        (car: focus, color: focusColor, opacity: 1, tyre: _tyreOf(focus)),
-        for (final other in _field) (car: other.car, color: other.color, opacity: 1, tyre: _tyreOf(other.car)),
+        (car: focus, color: focusColor, opacity: 1, tyre: _tyreOf(focus), drs: _drsOf(focus)),
+        for (final other in _field)
+          (car: other.car, color: other.color, opacity: 1, tyre: _tyreOf(other.car), drs: _drsOf(other.car)),
       ],
       camera: _camera,
       time: _time,

@@ -18,7 +18,11 @@ class ReplayThreeView extends StatelessWidget {
     required this.fallback,
     this.overlay,
     this.grid,
+    this.rubberLines = const [],
   });
+
+  /// 아스팔트에 고무 자국으로 구울 주행선들(웹 그림만 쓴다).
+  final List<List<Offset>> rubberLines;
 
   final ReplayTrack3d track;
 

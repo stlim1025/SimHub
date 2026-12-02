@@ -183,9 +183,9 @@ void main() {
       final state = packReplayFrame(
         track,
         [
-          (car: player, color: const Color(0xFFFF0000), opacity: 1, tyre: (_) => AppColors.tyreSoft),
-          (car: _HiddenCar(player), color: const Color(0xFF00FF00), opacity: 0.5, tyre: null),
-          (car: player, color: const Color(0xFF0000FF), opacity: 0.5, tyre: null),
+          (car: player, color: const Color(0xFFFF0000), opacity: 1, tyre: (_) => AppColors.tyreSoft, drs: (_) => true),
+          (car: _HiddenCar(player), color: const Color(0xFF00FF00), opacity: 0.5, tyre: null, drs: null),
+          (car: player, color: const Color(0xFF0000FF), opacity: 0.5, tyre: null, drs: null),
         ],
         ReplayCamera.chase,
         elapsed,
@@ -208,6 +208,69 @@ void main() {
       expect(state[18], closeTo(frame.distanceM, 1e-2));
       expect(state[19], closeTo(AppColors.tyreSoft.r, 1e-6));
       expect(state[8 + kReplayFrameCarStride + 11], kReplayFrameNoTyre); // 고스트는 띠 없음
+      // DRS 열림, 브레이크 0~1, 속도 m/s, 먼지(도로 위라 없음).
+      expect(state[8 + 15], 1);
+      expect(state[8 + kReplayFrameCarStride + 15], 0); // DRS를 모르는 차는 닫힘
+      expect(state[8 + 16], 0);
+      expect(state[8 + 17], closeTo(180 / 3.6, 1e-3));
+      expect(state[8 + 18], 0);
+    });
+
+    test('먼지: 뒷바퀴가 포장(도로·연석) 밖 방호벽 안쪽에 있으면 그쪽 바퀴에 잔디·자갈 종류를 싣는다', () {
+      final frame = player.frameAt(3000);
+      final spot = track.locate(Offset(frame.x, frame.z));
+      final i = spot.index;
+      final circuit = track.circuit;
+      // 도로(와 연석) 끝에서 1.5m 더 나간 곳(왼쪽)으로 차를 옮긴다 — 바퀴 둘 다 포장 밖이고 방호벽(끝에서 4.5m) 안쪽.
+      final kerb = circuit.kerbLeft[i] ? kCircuitKerbWidthM : 0.0;
+      final out = circuit.center[i] + spot.normal * (circuit.leftWidths[i] + kerb + 1.5);
+      final ReplayFrame off = (
+        x: out.dx,
+        z: out.dy,
+        heading: frame.heading,
+        distanceM: frame.distanceM,
+        speedKph: frame.speedKph,
+        steer: 0,
+        gear: frame.gear,
+        rpm: frame.rpm,
+        throttle: 0,
+        brake: 0,
+        finished: false,
+        batteryPercent: null,
+        ersFlowKw: null,
+      );
+
+      final code = replayDustCode(track, off);
+      final kinds = [code % 3, code ~/ 3];
+      final expected = track.gravelSide[i] > 0 ? kReplayDustGravel : kReplayDustGrass;
+
+      expect(replayDustCode(track, frame), 0); // 도로 위
+      expect(kinds, everyElement(expected));
+    });
+  });
+
+  group('고무 자국 지도', () {
+    final line = [for (var i = 0; i < track.length; i++) track.circuit.center[i]];
+    final rubber = buildReplayRubberMap(track, [line])!;
+
+    test('주행선이 지나간 자리(중심선 위)는 짙고, 도로 끝 쪽은 옅다', () {
+      expect(rubber.data.length, rubber.width * rubber.height);
+      expect(rubber.at(rubber.lengthM / 2, 0), greaterThan(0.3));
+      expect(rubber.at(rubber.lengthM / 2, 6), lessThan(0.05));
+      expect(rubber.at(rubber.lengthM / 2, -6), lessThan(0.05));
+    });
+
+    test('같은 선을 두 번 지나가면 더 짙어지되 1을 넘지 않는다', () {
+      final twice = buildReplayRubberMap(track, [line, line])!;
+
+      expect(twice.at(rubber.lengthM / 2, 0), greaterThan(rubber.at(rubber.lengthM / 2, 0)));
+      expect(twice.data.reduce(math.max), lessThanOrEqualTo(255));
+    });
+
+    test('주행선을 주지 않으면 지도를 만들지 않고, 메시는 주행선을 받으면 지도를 싣는다', () {
+      expect(buildReplayRubberMap(track, const []), isNull);
+      expect(buildReplayTrackMesh(track).rubber, isNull);
+      expect(buildReplayTrackMesh(track, rubberLines: [line]).rubber, isNotNull);
     });
 
     test('추격 카메라는 차 뒤 위에서 차 앞을 본다', () {
@@ -228,7 +291,7 @@ void main() {
         textDirection: TextDirection.ltr,
         child: ReplayThreeView(
           track: track,
-          cars: [(car: player, color: AppColors.accent, opacity: 1, tyre: null)],
+          cars: [(car: player, color: AppColors.accent, opacity: 1, tyre: null, drs: null)],
           camera: ReplayCamera.chase,
           time: ValueNotifier<double>(0),
           fallback: const Text('fallback'),

@@ -68,8 +68,52 @@ const int _cameraFields = 7;
 const int _headerFields = _cameraFields + 1;
 
 /// 차 한 대 칸 수: 기준점 XYZ, 진행 방향, 기울기, 몸체 색 RGB, 불투명도, 스티어, 달린 거리(바퀴 회전), 타이어 띠 색 RGB,
-/// 옆 기울기(뱅크, 차의 왼쪽이 높으면 +).
-const int kReplayFrameCarStride = 15;
+/// 옆 기울기(뱅크, 차의 왼쪽이 높으면 +), DRS 열림(0/1), 브레이크(0~1), 속도(m/s), 먼지([replayDustCode]).
+const int kReplayFrameCarStride = 19;
+
+/// 먼지 종류(three.js `Dust`와 같은 값): 없음, 자갈, 잔디.
+const int kReplayDustNone = 0;
+const int kReplayDustGravel = 1;
+const int kReplayDustGrass = 2;
+
+/// 먼지 칸에서 한쪽 바퀴 종류가 차지하는 자리 수(3진수 한 자리).
+const int _dustBase = 3;
+
+/// 뒷바퀴 자리: 차 기준점에서 뒤로, 옆으로(m). three.js 차 모델의 뒷바퀴와 같다.
+const double _rearWheelBackM = 1.95;
+const double _rearWheelSideM = 0.77;
+
+/// 바퀴가 포장 끝을 이만큼(m) 넘어야 포장 밖으로 본다(끝에 걸친 정도로는 먼지를 내지 않는다).
+const double _dustEdgeMarginM = 0.3;
+
+/// 피트 레인 가운데에서 이 거리(m) 안이면 피트 레인 위로 본다.
+const double _pitLaneReachM = kCircuitPitLaneWidthM / 2 + 1.5;
+
+const double _percentMax = 100;
+const double _kphPerMps = 3.6;
+
+/// 그래블 바깥 끝을 잔디 색으로 섞는 폭(m). 자갈밭과 잔디의 경계가 칼로 자른 선처럼 보이지 않게 한다.
+const double _gravelFadeM = 3;
+
+/// 피트 레인 아스팔트의 무늬 좌표 U를 본선 길이 뒤로 이만큼(m) 띄운다 — 본선의 고무 자국 지도가 피트 레인에 찍히지 않게.
+const double _pitUvGapM = 1000;
+
+/// 고무 자국 지도: 가로 한 칸 길이(m)와 가로 칸 수 상한, 중심선 좌우로 담는 폭(m)과 세로 칸 수.
+const double _rubberCellM = 2.5;
+const int _rubberMaxColumns = 2048;
+const double _rubberHalfWidthM = 16;
+const int _rubberRows = 64;
+
+/// 주행선을 이 간격(m)으로 다시 찍어 지도에 올리고, 찍을 때마다 옆으로 이 폭(m, 표준편차)만큼 번지게 한다.
+const double _rubberStepM = 2;
+const double _rubberSigmaM = 1.2;
+
+/// 직선에서의 진하기(0~1). 곡률이 [_rubberCornerCurvature](1/m) 이상인 코너에서 1 — 코너에서 타이어가 더 닳아 고무가 많이 쌓인다.
+const double _rubberStraight = 0.5;
+const double _rubberCornerCurvature = 0.02;
+
+/// 여러 번 지나간 곳이 더 짙어지되 1을 넘지 않게 누르는 세기(값 = 1 − e^(−쌓인 양 × 이 값)).
+const double _rubberSaturation = 1.4;
 
 /// 타이어 띠 색을 모를 때 R 칸에 넣는 값(띠를 숨긴다).
 const double kReplayFrameNoTyre = -1;
@@ -89,11 +133,48 @@ class ReplayTrackLayer {
   int get vertexCount => positions.length ~/ 3;
 }
 
-/// three.js에 넘기는 트랙 메시: 면 종류별 층, 도로 밖 바닥 색, 시가지인지.
+/// 고무 자국 지도(한 칸 1바이트, 행 우선): 가로 = 중심선을 따라 잰 거리(0 ~ [lengthM]),
+/// 세로 = 중심선에서 잰 옆 거리(−[halfWidthM] ~ +[halfWidthM], 왼쪽 +). 값 0~255 = 고무가 쌓인 정도.
+class ReplayRubberMap {
+  const ReplayRubberMap({
+    required this.data,
+    required this.width,
+    required this.height,
+    required this.lengthM,
+    required this.halfWidthM,
+  });
+
+  final Uint8List data;
+  final int width;
+  final int height;
+  final double lengthM;
+  final double halfWidthM;
+
+  /// 거리 [alongM]·옆 거리 [lateralM] 칸의 값(0~1). 지도 밖이면 0.
+  double at(double alongM, double lateralM) {
+    final column = (alongM / lengthM * width).floor();
+    final row = ((lateralM + halfWidthM) / (2 * halfWidthM) * height).floor();
+    if (column < 0 || column >= width || row < 0 || row >= height) {
+      return 0;
+    }
+    return data[row * width + column] / 255;
+  }
+}
+
+/// three.js에 넘기는 트랙 메시: 면 종류별 층, 도로 밖 바닥 색, 시가지인지, 아스팔트에 굽는 고무 자국 지도(주행선을 모르면 null).
 class ReplayTrackMesh {
-  const ReplayTrackMesh({required this.layers, required this.groundColor, required this.minElevationM, required this.street});
+  const ReplayTrackMesh({
+    required this.layers,
+    required this.groundColor,
+    required this.minElevationM,
+    required this.street,
+    this.rubber,
+  });
 
   final List<ReplayTrackLayer> layers;
+
+  /// 아스팔트 고무 자국 지도.
+  final ReplayRubberMap? rubber;
 
   /// 메시 밖 넓은 바닥 색(시가지는 회색, 그 밖은 잔디).
   final Color groundColor;
@@ -120,8 +201,11 @@ class ReplayTrackMesh {
 /// 경과 시간마다 타이어 옆 띠 색(컴파운드 — 피트에서 바뀐다, 모르면 null).
 typedef ReplayTyreAt = Color? Function(double elapsedMs);
 
-/// 그릴 차 한 대: 움직임·몸체 색·불투명도(고스트는 반투명)·타이어 옆 띠 색(없으면 null).
-typedef ReplaySceneCar = ({ReplayCar car, Color color, double opacity, ReplayTyreAt? tyre});
+/// 경과 시간마다 DRS(뒷날개 플랩)가 열려 있는지.
+typedef ReplayDrsAt = bool Function(double elapsedMs);
+
+/// 그릴 차 한 대: 움직임·몸체 색·불투명도(고스트는 반투명)·타이어 옆 띠 색(없으면 null)·DRS(모르면 null = 늘 닫힘).
+typedef ReplaySceneCar = ({ReplayCar car, Color color, double opacity, ReplayTyreAt? tyre, ReplayDrsAt? drs});
 
 /// 실제 출발 그리드 한 칸: 소등 전 차 기준점(월드 X·Z, m)과 진행 방향(라디안, 차 자세와 같은 기준).
 typedef ReplayGridSlot = ({double x, double z, double heading});
@@ -140,9 +224,15 @@ class _LayerBuilder {
 
   /// 네 꼭짓점 사각형. 바닥 면은 한쪽 면만 그리므로(three.js 앞면 = 위에서 볼 때 반시계) 법선이 아래를 향하면 순서를 뒤집는다 —
   /// 왼쪽·오른쪽 가장자리를 같은 순서로 쌓아도 양쪽 다 보이게.
-  void quad(_Vertex a, _Vertex b, _Vertex c, _Vertex d, Color color) {
+  /// [farColor]를 주면 뒤 두 꼭짓점([c]·[d])을 그 색으로 칠해 [a]·[b] 쪽에서 서서히 바뀌게 한다.
+  void quad(_Vertex a, _Vertex b, _Vertex c, _Vertex d, Color color, {Color? farColor}) {
     final normalY = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z);
-    for (final p in normalY < 0 ? [a, c, b, a, d, c] : [a, b, c, a, c, d]) {
+    final far = farColor ?? color;
+    final va = (a, color);
+    final vb = (b, color);
+    final vc = (c, far);
+    final vd = (d, far);
+    for (final (p, tint) in normalY < 0 ? [va, vc, vb, va, vd, vc] : [va, vb, vc, va, vc, vd]) {
       positions
         ..add(p.x)
         ..add(p.y)
@@ -151,9 +241,9 @@ class _LayerBuilder {
         ..add(p.u)
         ..add(p.v);
       colors
-        ..add(color.r)
-        ..add(color.g)
-        ..add(color.b);
+        ..add(tint.r)
+        ..add(tint.g)
+        ..add(tint.b);
     }
   }
 
@@ -170,7 +260,12 @@ class _LayerBuilder {
 /// 그리고 방호벽 바깥으로 트랙 높이를 따라가는 지형(트랙이 낮은 바닥 위에 떠 보이지 않게). 층마다 조금씩 띄워 겹친 면이 깜빡이지 않게 한다.
 /// 무늬 좌표 U는 중심선을 따라 잰 거리, V는 중심선에서 잰 옆 거리(벽·펜스는 높이)라 무늬가 길을 따라 흐른다.
 /// 출발 그리드는 [grid](실제 출발 위치)가 있으면 그 자리에, 없으면 출발선 뒤로 일정한 간격으로 그린다.
-ReplayTrackMesh buildReplayTrackMesh(ReplayTrack3d track, {List<ReplayGridSlot>? grid}) {
+/// [rubberLines](주행선들)을 주면 아스팔트에 구울 고무 자국 지도도 만든다.
+ReplayTrackMesh buildReplayTrackMesh(
+  ReplayTrack3d track, {
+  List<ReplayGridSlot>? grid,
+  List<List<Offset>> rubberLines = const [],
+}) {
   final circuit = track.circuit;
   final center = circuit.center;
   final n = center.length;
@@ -221,13 +316,24 @@ ReplayTrackMesh buildReplayTrackMesh(ReplayTrack3d track, {List<ReplayGridSlot>?
       final inset = (isLeft ? circuit.kerbLeft : circuit.kerbRight)[i] ? kCircuitKerbWidthM : 0.0;
       final (wi, wj) = isLeft ? (track.wallLeftM[i], track.wallLeftM[j]) : (track.wallRightM[i], track.wallRightM[j]);
       final (vi, vj) = isLeft ? (li, lj) : (ri, rj);
-      layers[ReplaySurface.gravel]!.quad(
-        vi(ei + oi * math.min(inset, wi), _gravelLiftM),
-        vj(ej + oj * math.min(inset, wj), _gravelLiftM),
-        vj(ej + oj * math.min(inset + kCircuitGravelWidthM, wj), _gravelLiftM),
-        vi(ei + oi * math.min(inset + kCircuitGravelWidthM, wi), _gravelLiftM),
-        AppColors.replayGravel,
-      );
+      // 안쪽은 자갈 색 그대로, 바깥 [_gravelFadeM]는 잔디 색으로 서서히 바꿔 경계를 흐린다.
+      const solid = kCircuitGravelWidthM - _gravelFadeM;
+      layers[ReplaySurface.gravel]!
+        ..quad(
+          vi(ei + oi * math.min(inset, wi), _gravelLiftM),
+          vj(ej + oj * math.min(inset, wj), _gravelLiftM),
+          vj(ej + oj * math.min(inset + solid, wj), _gravelLiftM),
+          vi(ei + oi * math.min(inset + solid, wi), _gravelLiftM),
+          AppColors.replayGravel,
+        )
+        ..quad(
+          vi(ei + oi * math.min(inset + solid, wi), _gravelLiftM),
+          vj(ej + oj * math.min(inset + solid, wj), _gravelLiftM),
+          vj(ej + oj * math.min(inset + kCircuitGravelWidthM, wj), _gravelLiftM),
+          vi(ei + oi * math.min(inset + kCircuitGravelWidthM, wi), _gravelLiftM),
+          AppColors.replayGravel,
+          farColor: ground,
+        );
     }
 
     // 포장 런오프: 도로 끝 너머 포장 노면 끝까지(방호벽 안쪽에서만). 흰 선·연석은 그 위에 그대로 남는다.
@@ -390,7 +496,8 @@ ReplayTrackMesh buildReplayTrackMesh(ReplayTrack3d track, {List<ReplayGridSlot>?
   final lane = circuit.pitLane;
   const halfLane = kCircuitPitLaneWidthM / 2;
   final pitColor = Color.lerp(AppColors.replayAsphalt, AppColors.replayRoadEdge, _pitLaneLighten)!;
-  var laneU = 0.0;
+  final trackLengthM = circuit.closed ? along[n - 1] + (center[0] - center[n - 1]).distance : along[n - 1];
+  var laneU = trackLengthM + _pitUvGapM;
   for (var i = 0; i + 1 < lane.length; i++) {
     final step = (lane[i + 1] - lane[i]).distance;
     _Vertex pit(int k, double u, double side) {
@@ -425,7 +532,116 @@ ReplayTrackMesh buildReplayTrackMesh(ReplayTrack3d track, {List<ReplayGridSlot>?
     groundColor: ground,
     minElevationM: lowest.isFinite ? lowest : 0,
     street: circuit.street,
+    rubber: buildReplayRubberMap(track, rubberLines),
   );
+}
+
+/// 주행선들([lines], 월드 X·Z 점 목록)이 지나간 자리를 고무 자국 지도로 굽는다(순수 계산). 주행선이 없으면 null.
+/// 선을 따라 [_rubberStepM]마다 점을 찍어 그 자리의 (중심선을 따라 잰 거리, 옆 거리) 칸 둘레에 번지게 올린다.
+/// 코너일수록 진하고, 여러 선이 겹치는 곳은 더 짙어진다.
+ReplayRubberMap? buildReplayRubberMap(ReplayTrack3d track, List<List<Offset>> lines) {
+  final circuit = track.circuit;
+  final center = circuit.center;
+  final n = center.length;
+  if (n < 2 || lines.every((line) => line.length < 2)) {
+    return null;
+  }
+  final along = List<double>.filled(n, 0);
+  for (var i = 1; i < n; i++) {
+    along[i] = along[i - 1] + (center[i] - center[i - 1]).distance;
+  }
+  final lengthM = circuit.closed ? along[n - 1] + (center[0] - center[n - 1]).distance : along[n - 1];
+  if (lengthM <= 0) {
+    return null;
+  }
+  final width = math.min(_rubberMaxColumns, math.max(1, (lengthM / _rubberCellM).ceil()));
+  const height = _rubberRows;
+  const rowM = 2 * _rubberHalfWidthM / height;
+  final amounts = Float32List(width * height);
+  final reach = (3 * _rubberSigmaM / rowM).ceil();
+
+  void stamp(Offset p) {
+    final spot = track.locate(p);
+    final i = spot.index;
+    final ahead = center[track.wrap(i + 1)] - center[track.wrap(i - 1)];
+    final off = p - center[i];
+    final lateral = off.dx * spot.normal.dx + off.dy * spot.normal.dy;
+    var u = along[i] + (ahead.distance == 0 ? 0 : (off.dx * ahead.dx + off.dy * ahead.dy) / ahead.distance);
+    u = circuit.closed ? u % lengthM : u.clamp(0.0, lengthM);
+    final column = math.min(width - 1, (u / lengthM * width).floor());
+    final strength =
+        _rubberStraight + (1 - _rubberStraight) * (circuit.curvatures[i].abs() / _rubberCornerCurvature).clamp(0.0, 1.0);
+    final middle = ((lateral + _rubberHalfWidthM) / rowM).floor();
+    for (var row = math.max(0, middle - reach); row <= math.min(height - 1, middle + reach); row++) {
+      final d = (row + 0.5) * rowM - _rubberHalfWidthM - lateral;
+      final weight = strength * math.exp(-d * d / (2 * _rubberSigmaM * _rubberSigmaM));
+      // 길이 방향으로도 앞뒤 칸에 절반씩 번지게 해 칸 사이가 끊겨 보이지 않게 한다.
+      for (final (dc, share) in const [(-1, 0.5), (0, 1.0), (1, 0.5)]) {
+        final c = column + dc;
+        final wrapped = circuit.closed ? (c % width + width) % width : c;
+        if (wrapped >= 0 && wrapped < width) {
+          amounts[row * width + wrapped] += weight * share;
+        }
+      }
+    }
+  }
+
+  for (final line in lines) {
+    for (var k = 0; k + 1 < line.length; k++) {
+      final step = line[k + 1] - line[k];
+      final pieces = math.max(1, (step.distance / _rubberStepM).ceil());
+      for (var s = 0; s < pieces; s++) {
+        stamp(line[k] + step * (s / pieces));
+      }
+    }
+  }
+
+  // 한 번 지나갈 때 한 칸에 쌓이는 양(진하기 1 기준) = 칸 길이 ÷ 찍는 간격 × 길이 방향 번짐 합(0.5 + 1 + 0.5).
+  // 이 값으로 나눠 "지나간 횟수 × 진하기"로 맞춘 뒤 누른다.
+  final perPass = (lengthM / width) / _rubberStepM * 2;
+  final data = Uint8List(width * height);
+  for (var k = 0; k < amounts.length; k++) {
+    data[k] = ((1 - math.exp(-amounts[k] / perPass * _rubberSaturation)) * 255).round();
+  }
+  return ReplayRubberMap(data: data, width: width, height: height, lengthM: lengthM, halfWidthM: _rubberHalfWidthM);
+}
+
+/// [frame]의 차 뒷바퀴가 포장 밖을 달리면 그 노면 종류를 묶어 돌려준다(순수 계산):
+/// (차의 +법선 쪽 바퀴 종류) + 3 × (반대쪽 바퀴 종류). 종류는 [kReplayDustGravel]·[kReplayDustGrass], 포장 위는 0.
+/// 그려진 트랙으로 판단한다 — 도로·포장 런오프·연석 밖이면서 방호벽 안쪽이고 피트 레인이 아닌 곳. 시가지는 도로 밖도 포장이라 늘 0.
+int replayDustCode(ReplayTrack3d track, ReplayFrame frame) {
+  final circuit = track.circuit;
+  if (circuit.street) {
+    return 0;
+  }
+  final forward = Offset(math.cos(frame.heading), math.sin(frame.heading));
+  final side = Offset(-forward.dy, forward.dx);
+
+  int kindAt(Offset wheel) {
+    final spot = track.locate(wheel);
+    final i = spot.index;
+    final off = wheel - circuit.center[i];
+    final lateral = off.dx * spot.normal.dx + off.dy * spot.normal.dy;
+    final left = lateral >= 0;
+    final distance = lateral.abs();
+    final road = left ? circuit.leftWidths[i] : circuit.rightWidths[i];
+    final kerb = (left ? circuit.kerbLeft : circuit.kerbRight)[i] ? kCircuitKerbWidthM : 0.0;
+    final paved = math.max(road, left ? circuit.runoffLeftM[i] : circuit.runoffRightM[i]) + kerb;
+    final wall = road + (left ? track.wallLeftM[i] : track.wallRightM[i]);
+    if (distance <= paved + _dustEdgeMarginM || distance > wall) {
+      return kReplayDustNone;
+    }
+    for (final p in circuit.pitLane) {
+      if ((p - wheel).distance <= _pitLaneReachM) {
+        return kReplayDustNone;
+      }
+    }
+    final gravelHere = track.gravelSide[i] != 0 && (track.gravelSide[i] > 0) == left;
+    return gravelHere && distance <= road + kerb + kCircuitGravelWidthM ? kReplayDustGravel : kReplayDustGrass;
+  }
+
+  final rear = Offset(frame.x, frame.z) - forward * _rearWheelBackM;
+  return kindAt(rear + side * _rearWheelSideM) + _dustBase * kindAt(rear - side * _rearWheelSideM);
 }
 
 /// 방호벽 바깥 지형: 트랙 둘레 [_terrainReachM]까지 [_terrainCellM] 격자를 깔고, 꼭짓점 높이를 가까운 중심선 높이의 거리 가중 평균으로 잡는다
@@ -600,7 +816,11 @@ Float32List packReplayFrame(ReplayTrack3d track, List<ReplaySceneCar> cars, Repl
       ..[o + 11] = tyre?.r ?? kReplayFrameNoTyre
       ..[o + 12] = tyre?.g ?? 0
       ..[o + 13] = tyre?.b ?? 0
-      ..[o + 14] = p.roll;
+      ..[o + 14] = p.roll
+      ..[o + 15] = (car.drs?.call(elapsedMs) ?? false) ? 1 : 0
+      ..[o + 16] = (frame.brake / _percentMax).clamp(0.0, 1.0)
+      ..[o + 17] = frame.speedKph / _kphPerMps
+      ..[o + 18] = replayDustCode(track, frame).toDouble();
   }
   return out;
 }

@@ -28,7 +28,8 @@ extension type _SceneModule(JSObject _) implements JSObject {
 
 extension type _SceneHandle(JSObject _) implements JSObject {
   external bool get ok;
-  /// 면 종류별 층(종류 번호·위치·무늬 좌표·색을 같은 순서의 배열로), 넓은 바닥 색, 가장 낮은 노면 높이, 시가지인지.
+  /// 면 종류별 층(종류 번호·위치·무늬 좌표·색을 같은 순서의 배열로), 넓은 바닥 색, 가장 낮은 노면 높이, 시가지인지,
+  /// 고무 자국 지도(한 칸 1바이트 격자와 가로·세로 칸 수, 가로가 덮는 트랙 길이·세로가 덮는 좌우 폭 절반 — 없으면 빈 배열).
   external void setTrack(
     JSArray<JSNumber> surfaces,
     JSArray<JSFloat32Array> positions,
@@ -37,6 +38,11 @@ extension type _SceneHandle(JSObject _) implements JSObject {
     JSArray<JSNumber> groundRgb,
     double minElevation,
     bool street,
+    JSUint8Array rubber,
+    int rubberWidth,
+    int rubberHeight,
+    double rubberLengthM,
+    double rubberHalfWidthM,
   );
   external void render(JSFloat32Array state);
   external void dispose();
@@ -60,9 +66,13 @@ class ReplayThreeView extends StatefulWidget {
     required this.fallback,
     this.overlay,
     this.grid,
+    this.rubberLines = const [],
   });
 
   final ReplayTrack3d track;
+
+  /// 아스팔트에 고무 자국으로 구울 주행선들(월드 X·Z). 트랙 메시를 보낼 때 한 번 읽는다 — [track]이 바뀔 때 함께 바꾼다.
+  final List<List<Offset>> rubberLines;
 
   /// 실제 출발 그리드 칸(모르면 null — 출발선 뒤로 일정한 간격으로 그린다).
   final List<ReplayGridSlot>? grid;
@@ -140,8 +150,9 @@ class _ReplayThreeViewState extends State<ReplayThreeView> {
     if (scene == null) {
       return;
     }
-    final mesh = buildReplayTrackMesh(widget.track, grid: widget.grid);
+    final mesh = buildReplayTrackMesh(widget.track, grid: widget.grid, rubberLines: widget.rubberLines);
     final ground = mesh.groundColor;
+    final rubber = mesh.rubber;
     scene.setTrack(
       [for (final l in mesh.layers) l.surface.index.toJS].toJS,
       [for (final l in mesh.layers) l.positions.toJS].toJS,
@@ -150,6 +161,11 @@ class _ReplayThreeViewState extends State<ReplayThreeView> {
       [ground.r.toJS, ground.g.toJS, ground.b.toJS].toJS,
       mesh.minElevationM,
       mesh.street,
+      (rubber?.data ?? Uint8List(0)).toJS,
+      rubber?.width ?? 0,
+      rubber?.height ?? 0,
+      rubber?.lengthM ?? 0,
+      rubber?.halfWidthM ?? 0,
     );
   }
 

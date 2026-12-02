@@ -117,6 +117,10 @@ class LapReplay implements ReplayCar {
   @override
   bool visibleAt(double elapsedMs) => true;
 
+  /// 경과 시간 [elapsedMs]에 DRS(뒷날개 플랩)가 열려 있는지(바로 앞 표본 값). DRS 기록이 없는 랩은 늘 false.
+  bool drsAt(double elapsedMs) =>
+      trace.hasDrs && trace.drsOpen[samplePositionAt(elapsedMs + timeOffsetMs).floor()];
+
   /// 경과 시간 [elapsedMs]의 상태. 랩을 끝냈으면 결승점에 멈춰 있다([ReplayFrame.finished]).
   @override
   ReplayFrame frameAt(double elapsedMs) {

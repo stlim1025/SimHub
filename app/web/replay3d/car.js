@@ -25,6 +25,33 @@ const SHADOW_OPACITY = 0.35;
 /** 카본 무늬 한 칸 크기(m). */
 const CARBON_TILE_M = 0.06;
 
+/** 뒷바퀴 자리(차 기준 앞뒤·옆, m). 먼지가 피어오르는 곳. */
+export const REAR_WHEEL = Object.freeze({ x: REAR_AXLE_M, z: REAR_TYRE.center });
+
+/** 브레이크 디스크가 달아오른 빛: 휠 커버 위에 번지는 둥근 빛(반지름), 커버보다 조금 더 띄운다. */
+const GLOW_RADIUS_M = 0.235;
+const GLOW_OFFSET_M = 0.007;
+/**
+ * 빛의 번짐(가운데 → 가장자리, [반지름 비율, 색]): 허브는 어둡고 디스크 둘레가 가장 밝으며 바깥으로 붉게 사그라든다.
+ * 바퀴 전체를 덮는 원판이 아니라 커버 안쪽에서 비치는 빛으로 보이게 한다.
+ */
+const GLOW_STOPS = [
+  [0, 'rgba(255, 120, 40, 0)'],
+  [0.22, 'rgba(255, 120, 40, 0.15)'],
+  [0.45, 'rgba(255, 176, 84, 1)'],
+  [0.62, 'rgba(255, 96, 24, 0.7)'],
+  [0.85, 'rgba(200, 36, 10, 0.2)'],
+  [1, 'rgba(160, 20, 6, 0)'],
+];
+/** 가장 달아올랐을 때의 밝기(앞·뒤). 제동은 앞바퀴가 더 많이 맡는다. */
+const GLOW_FRONT = 0.85;
+const GLOW_REAR = 0.5;
+/** 열(0~1): 이 속도(m/s)에서 브레이크를 다 밟으면 초당 이만큼 오르고, 초당 이 비율로 식는다. 이 열부터 빛난다. */
+const BRAKE_HEAT_SPEED_MPS = 70;
+const BRAKE_HEAT_PER_S = 2.2;
+const BRAKE_COOL_PER_S = 0.55;
+const GLOW_START_HEAT = 0.2;
+
 /** 몸체 단면(앞 → 뒤): 앞뒤 위치와 오른쪽 절반 윤곽 [옆, 위](아래 바깥 → 옆 아래 → 옆 위 → 위). 왼쪽은 거울로 잇는다. */
 const BODY_SECTIONS = [
   [2.62, [[0.05, 0.17], [0.08, 0.2], [0.08, 0.25], [0.04, 0.28]]],
@@ -55,11 +82,21 @@ const WING_ELEMENTS = [
   { le: [2.5, 0.11], chord: 0.3, aoa: 0.42, thick: 0.1, span: [-0.96, -0.2] },
   { le: [2.3, 0.19], chord: 0.22, aoa: 0.72, thick: 0.1, span: [0.28, 0.96] },
   { le: [2.3, 0.19], chord: 0.22, aoa: 0.72, thick: 0.1, span: [-0.96, -0.28] },
-  // 뒷날개: 주 날개 + DRS 플랩, 아래 빔 윙.
+  // 뒷날개: 주 날개, 아래 빔 윙(DRS 플랩은 움직이므로 따로 둔다 — DRS_FLAP).
   { le: [-2.48, 0.8], chord: 0.42, aoa: 0.16, thick: 0.1, span: [-0.73, 0.73] },
-  { le: [-2.6, 0.9], chord: 0.3, aoa: 0.62, thick: 0.1, span: [-0.73, 0.73] },
   { le: [-2.55, 0.4], chord: 0.3, aoa: 0.2, thick: 0.1, span: [-0.5, 0.5] },
 ];
+
+/** 뒷날개 DRS 플랩. 열리면 뒷전(위쪽 끝)을 축으로 앞전이 들려 거의 눕는다. */
+const DRS_FLAP = { le: [-2.6, 0.9], chord: 0.3, aoa: 0.62, thick: 0.1, span: [-0.73, 0.73] };
+/** 플랩이 도는 축(뒷전) 자리 [앞, 위]. */
+const DRS_HINGE = [
+  DRS_FLAP.le[0] - DRS_FLAP.chord * Math.cos(DRS_FLAP.aoa),
+  DRS_FLAP.le[1] + DRS_FLAP.chord * Math.sin(DRS_FLAP.aoa),
+];
+/** 다 열렸을 때 도는 각(rad)과 여닫는 데 걸리는 시간(초). */
+const DRS_OPEN_RAD = DRS_FLAP.aoa - 0.08;
+const DRS_MOVE_S = 0.15;
 
 const WING_PROFILE_POINTS = 14;
 
@@ -311,6 +348,23 @@ function wheelCoverTexture() {
 }
 
 /** 차 아래 그림자(가운데가 짙고 가장자리로 옅어지는 얼룩). */
+/** 브레이크 빛 무늬: [GLOW_STOPS]를 따라 번지는 둥근 빛(투명도 포함). */
+function brakeGlowTexture() {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const c = size / 2;
+  const grad = ctx.createRadialGradient(c, c, 0, c, c, c);
+  for (const [at, color] of GLOW_STOPS) grad.addColorStop(at, color);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 function shadowTexture() {
   const size = 64;
   const canvas = document.createElement('canvas');
@@ -345,10 +399,10 @@ function tyreGeometry({ radius, width }) {
   return g;
 }
 
-/** 바퀴 양옆 면에 붙이는 원판·띠(바깥 +Z, 안쪽 −Z). */
-function sideDecal(geometry, width) {
-  const outer = geometry.clone().translate(0, 0, width / 2 + DECAL_OFFSET_M);
-  const inner = geometry.clone().rotateY(Math.PI).translate(0, 0, -width / 2 - DECAL_OFFSET_M);
+/** 바퀴 양옆 면에 붙이는 원판·띠(바깥 +Z, 안쪽 −Z). 면에서 [offset]만큼 띄운다. */
+function sideDecal(geometry, width, offset = DECAL_OFFSET_M) {
+  const outer = geometry.clone().translate(0, 0, width / 2 + offset);
+  const inner = geometry.clone().rotateY(Math.PI).translate(0, 0, -width / 2 - offset);
   return merge([outer, inner]);
 }
 
@@ -450,11 +504,14 @@ export function buildCarAssets() {
 
   const cover = new THREE.CircleGeometry(RIM_RADIUS_M, WHEEL_SEGMENTS);
   const band = new THREE.RingGeometry(BAND_INNER_M, BAND_OUTER_M, WHEEL_SEGMENTS);
+  const glow = new THREE.CircleGeometry(GLOW_RADIUS_M, WHEEL_SEGMENTS);
   const shadow = new THREE.PlaneGeometry(6.4, 2.5).rotateX(-Math.PI / 2).translate(-0.15, SHADOW_LIFT_M, 0);
 
   return {
     body: merge(body),
     carbon: merge(carbon, true),
+    // 플랩은 도는 축(뒷전)이 원점에 오게 옮겨 둔다.
+    drsFlap: merge([wing(DRS_FLAP).translate(-DRS_HINGE[0], -DRS_HINGE[1], 0)], true),
     dark: merge(dark),
     helmet: merge([helmet]),
     visor: merge([visor]),
@@ -462,10 +519,12 @@ export function buildCarAssets() {
       tyre: tyreGeometry(tyre),
       cover: sideDecal(cover, tyre.width),
       band: sideDecal(band, tyre.width),
+      glow: sideDecal(glow, tyre.width, GLOW_OFFSET_M),
     })),
     shadow,
     carbonMap: carbonTexture(),
     coverMap: wheelCoverTexture(),
+    glowMap: brakeGlowTexture(),
     shadowMap: shadowTexture(),
   };
 }
@@ -494,12 +553,27 @@ export function makeCar(assets) {
       polygonOffsetUnits: -2,
     }),
   };
+  // 브레이크 빛은 스스로 빛나는 색을 더해 그린다(조명·톤 매핑·차 투명도 설정을 받지 않는다).
+  const glowMaterial = () =>
+    new THREE.MeshBasicMaterial({
+      map: assets.glowMap,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+  const glows = { front: glowMaterial(), rear: glowMaterial() };
   for (const name of ['body', 'carbon', 'dark', 'helmet', 'visor']) {
     const mesh = new THREE.Mesh(assets[name], materials[name]);
     mesh.castShadow = true;
     group.add(mesh);
   }
   group.add(new THREE.Mesh(assets.shadow, materials.shadow));
+  const flap = new THREE.Mesh(assets.drsFlap, materials.carbon);
+  flap.castShadow = true;
+  flap.position.set(DRS_HINGE[0], DRS_HINGE[1], 0);
+  group.add(flap);
 
   const wheels = [];
   for (const [axle, front, set] of [[FRONT_AXLE_M, true, assets.wheels[0]], [REAR_AXLE_M, false, assets.wheels[1]]]) {
@@ -516,12 +590,19 @@ export function makeCar(assets) {
       const band = new THREE.Mesh(set.band, materials.band);
       spin.add(band);
       pivot.add(spin);
+      // 빛나는 고리는 돌지 않아도 같아 보이므로 꺾는 축에 바로 단다.
+      const glow = new THREE.Mesh(set.glow, front ? glows.front : glows.rear);
+      glow.visible = false;
+      pivot.add(glow);
       group.add(pivot);
-      wheels.push({ pivot, spin, band, front, radius: tyre.radius });
+      wheels.push({ pivot, spin, band, glow, front, radius: tyre.radius });
     }
   }
 
   let opacity = -1;
+  /** DRS 플랩이 돈 각(rad)과 브레이크 열(0~1). */
+  let drsAngle = 0;
+  let heat = 0;
   return {
     group,
     /** 팀 색(sRGB 0~1). */
@@ -543,6 +624,26 @@ export function makeCar(assets) {
         if (w.front) w.pivot.rotation.y = -steer * MAX_STEER_RAD;
       }
     },
+    /**
+     * DRS 날개와 브레이크 빛: [dt]초 동안 DRS가 [drsOpen], 브레이크가 [brake](0~1), 속도가 [speedMps]였다.
+     * [dt]가 0이면(멈춰 있거나 재생 위치를 건너뜀) 날개는 바로 그 상태로 두고 열은 그대로 둔다.
+     */
+    setEffects(drsOpen, brake, speedMps, dt) {
+      const target = drsOpen ? DRS_OPEN_RAD : 0;
+      const step = dt > 0 ? (DRS_OPEN_RAD * dt) / DRS_MOVE_S : DRS_OPEN_RAD;
+      drsAngle += Math.max(-step, Math.min(step, target - drsAngle));
+      // 뒷전을 축으로 앞전이 들린다(+X가 +Y 쪽으로 도는 방향).
+      flap.rotation.z = drsAngle;
+
+      // 빠를수록, 세게 밟을수록 빨리 달아오르고 늘 조금씩 식는다.
+      const input = Math.max(0, Math.min(1, brake)) * Math.min(1, speedMps / BRAKE_HEAT_SPEED_MPS);
+      heat = Math.max(0, Math.min(1, heat + (input * BRAKE_HEAT_PER_S - heat * BRAKE_COOL_PER_S) * dt));
+      const level = Math.max(0, (heat - GLOW_START_HEAT) / (1 - GLOW_START_HEAT)) ** 1.5 * Math.max(0, opacity);
+      glows.front.opacity = level * GLOW_FRONT;
+      glows.rear.opacity = level * GLOW_REAR;
+      const lit = level > 0.01;
+      for (const w of wheels) w.glow.visible = lit;
+    },
     setOpacity(value) {
       if (value === opacity) return;
       opacity = value;
@@ -559,6 +660,8 @@ export function makeCar(assets) {
     },
     dispose() {
       for (const m of Object.values(materials)) m.dispose();
+      glows.front.dispose();
+      glows.rear.dispose();
     },
   };
 }

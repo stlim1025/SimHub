@@ -159,6 +159,9 @@ class _GhostReplayState extends State<GhostReplay> with SingleTickerProviderStat
 
   /// 3D 시점 서킷(3D 시점을 처음 그릴 때 만든다)·고른 3D 카메라(기본 추격, null이면 2D 지도).
   ReplayTrack3d? _track3d;
+
+  /// 3D 화면의 고무 자국용 주행선(트랙과 함께 다시 만든다).
+  List<List<Offset>>? _rubberLines;
   ReplayCamera? _camera = ReplayCamera.chase;
 
   /// 재생 경과 시간(ms).
@@ -217,6 +220,7 @@ class _GhostReplayState extends State<GhostReplay> with SingleTickerProviderStat
             street: widget.streetCircuit,
           );
     _track3d = null;
+    _rubberLines = null;
   }
 
   @override
@@ -385,6 +389,20 @@ class _GhostReplayState extends State<GhostReplay> with SingleTickerProviderStat
     );
   }
 
+  /// 아스팔트 고무 자국의 바탕이 되는 주행선: 모든 차 표본에서 나온 레이싱 라인이 있으면 그 선,
+  /// 없으면 지금 재생하는 이 랩과 비교 랩이 달린 선.
+  List<List<Offset>> _buildRubberLines() {
+    final samples = widget.trackSamples;
+    if (samples != null) {
+      return [samples.line];
+    }
+    List<Offset> lineOf(LapTrace trace) => [
+          for (var i = 0; i < trace.length; i++) Offset(trace.worldPosX[i], trace.worldPosZ[i]),
+        ];
+    final reference = widget.reference;
+    return [lineOf(widget.trace), if (reference != null && reference.hasPositions) lineOf(reference)];
+  }
+
   /// 재생 화면: 3D 시점이고 WebGL 다시보기를 켰으면 three.js 그림(못 쓰면 캔버스 그림으로 돌아간다), 아니면 캔버스 그림.
   Widget _view(Color playerColor, Color ghostColor) {
     final canvas = CustomPaint(key: const ValueKey('ghost-replay-view'), painter: _painter(playerColor, ghostColor));
@@ -395,9 +413,11 @@ class _GhostReplayState extends State<GhostReplay> with SingleTickerProviderStat
     final ghost = _ghost;
     return ReplayThreeView(
       track: _track3d ??= ReplayTrack3d.build(_circuit),
+      rubberLines: _rubberLines ??= _buildRubberLines(),
       cars: [
-        (car: _player, color: playerColor, opacity: 1, tyre: (_) => _playerTyre),
-        if (ghost != null) (car: ghost, color: ghostColor, opacity: kGhostCarOpacity, tyre: (_) => _ghostTyre),
+        (car: _player, color: playerColor, opacity: 1, tyre: (_) => _playerTyre, drs: _player.drsAt),
+        if (ghost != null)
+          (car: ghost, color: ghostColor, opacity: kGhostCarOpacity, tyre: (_) => _ghostTyre, drs: ghost.drsAt),
       ],
       camera: camera,
       time: _time,
