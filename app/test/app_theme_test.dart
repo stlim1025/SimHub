@@ -124,6 +124,23 @@ void main() {
     expect(theme.popupMenuTheme.textStyle?.fontFamilyFallback, fallback);
   });
 
+  test('버튼·탭·메뉴 글자도 본문과 같은 앱 글꼴(Barlow Condensed)을 쓴다', () async {
+    final theme = await _build(() => AppTheme.dark);
+    final medium = theme.textTheme.labelLarge?.fontFamily;
+    final regular = theme.textTheme.bodyMedium?.fontFamily;
+
+    expect(medium, contains('BarlowCondensed'));
+    expect(regular, contains('BarlowCondensed'));
+    // 이 글자 모양들은 테마의 글자 모양을 물려받지 않으므로, 글꼴을 직접 싣지 않으면 브라우저 기본 글꼴로 그려진다.
+    expect(theme.filledButtonTheme.style?.textStyle?.resolve({})?.fontFamily, medium);
+    expect(theme.outlinedButtonTheme.style?.textStyle?.resolve({})?.fontFamily, medium);
+    expect(theme.textButtonTheme.style?.textStyle?.resolve({})?.fontFamily, medium);
+    expect(theme.segmentedButtonTheme.style?.textStyle?.resolve({})?.fontFamily, medium);
+    expect(theme.tabBarTheme.labelStyle?.fontFamily, medium);
+    expect(theme.tabBarTheme.unselectedLabelStyle?.fontFamily, medium);
+    expect(theme.popupMenuTheme.textStyle?.fontFamily, regular);
+  });
+
   test('앱에 넣은 글꼴과 라이선스 파일이 번들에 들어 있다', () async {
     for (final asset in [
       'assets/fonts/NotoSansKR-Regular.subset.ttf',

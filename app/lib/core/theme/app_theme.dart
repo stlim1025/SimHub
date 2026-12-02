@@ -80,6 +80,16 @@ class AppTheme {
       fontSizeDelta: _fontSizeDelta,
     );
 
+    // 버튼·탭·메뉴 글자는 테마의 글자 모양을 물려받지 않고 통째로 갈아 끼워진다. 앱 글꼴을 직접 싣지 않으면
+    // 브라우저 기본 글꼴(Roboto)로 그려져 다른 글자와 어긋난다. 굵은 글자라 Medium 굵기 파일(labelLarge의 글꼴)을 쓴다.
+    final controlTextStyle = TextStyle(
+      fontFamily: textTheme.labelLarge?.fontFamily,
+      fontFamilyFallback: _fontFallback,
+      fontSize: _controlFontSize,
+      fontWeight: FontWeight.w700,
+      letterSpacing: _controlLetterSpacing,
+    );
+
     return base.copyWith(
       extensions: [palette],
       textTheme: textTheme,
@@ -100,18 +110,8 @@ class AppTheme {
         indicatorSize: TabBarIndicatorSize.tab,
         labelColor: AppColors.onAccent,
         unselectedLabelColor: palette.textMuted,
-        labelStyle: const TextStyle(
-          fontSize: _controlFontSize,
-          fontWeight: FontWeight.w700,
-          letterSpacing: _tabLetterSpacing,
-          fontFamilyFallback: _fontFallback,
-        ),
-        unselectedLabelStyle: const TextStyle(
-          fontSize: _controlFontSize,
-          fontWeight: FontWeight.w600,
-          letterSpacing: _tabLetterSpacing,
-          fontFamilyFallback: _fontFallback,
-        ),
+        labelStyle: controlTextStyle.copyWith(letterSpacing: _tabLetterSpacing),
+        unselectedLabelStyle: controlTextStyle.copyWith(fontWeight: FontWeight.w600, letterSpacing: _tabLetterSpacing),
         dividerColor: palette.border,
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         splashFactory: NoSplash.splashFactory,
@@ -148,7 +148,7 @@ class AppTheme {
           foregroundColor: AppColors.onAccent,
           minimumSize: const Size(_buttonMinWidth, _buttonHeight),
           padding: const EdgeInsets.symmetric(horizontal: _buttonPaddingX),
-          textStyle: _controlTextStyle,
+          textStyle: controlTextStyle,
           shape: controlShape,
         ).copyWith(side: _focusRing(palette)),
       ),
@@ -158,7 +158,7 @@ class AppTheme {
           disabledForegroundColor: palette.textMuted.withValues(alpha: _disabledAlpha),
           minimumSize: const Size(_buttonMinWidth, _buttonHeight),
           padding: const EdgeInsets.symmetric(horizontal: _buttonPaddingX),
-          textStyle: _controlTextStyle,
+          textStyle: controlTextStyle,
           shape: controlShape,
         ).copyWith(side: _focusRing(palette, rest: BorderSide(color: palette.border))),
       ),
@@ -167,7 +167,7 @@ class AppTheme {
           foregroundColor: palette.link,
           minimumSize: const Size(0, _textButtonHeight),
           padding: const EdgeInsets.symmetric(horizontal: _textButtonPaddingX),
-          textStyle: _controlTextStyle,
+          textStyle: controlTextStyle,
           shape: controlShape,
         ).copyWith(side: _focusRing(palette)),
       ),
@@ -178,7 +178,7 @@ class AppTheme {
           selectedBackgroundColor: AppColors.selectedFill,
           selectedForegroundColor: palette.link,
           side: BorderSide(color: palette.border),
-          textStyle: _controlTextStyle,
+          textStyle: controlTextStyle,
           minimumSize: const Size(0, _buttonHeight),
           shape: controlShape,
         ),
@@ -189,7 +189,13 @@ class AppTheme {
         elevation: _menuElevation,
         position: PopupMenuPosition.under,
         menuPadding: const EdgeInsets.symmetric(vertical: _menuPaddingY),
-        textStyle: TextStyle(fontSize: _controlFontSize, color: palette.textPrimary, fontFamilyFallback: _fontFallback),
+        // 메뉴 항목은 굵지 않은 글자라 본문과 같은 Regular 굵기 파일을 쓴다.
+        textStyle: TextStyle(
+          fontFamily: textTheme.bodyMedium?.fontFamily,
+          fontFamilyFallback: _fontFallback,
+          fontSize: _controlFontSize,
+          color: palette.textPrimary,
+        ),
         shape: BeveledRectangleBorder(
           borderRadius: const BorderRadius.only(topRight: Radius.circular(_menuChamfer)),
           side: BorderSide(color: palette.border),
@@ -200,13 +206,6 @@ class AppTheme {
       inputDecorationTheme: _inputTheme(palette),
     );
   }
-
-  static const TextStyle _controlTextStyle = TextStyle(
-    fontSize: _controlFontSize,
-    fontWeight: FontWeight.w700,
-    letterSpacing: _controlLetterSpacing,
-    fontFamilyFallback: _fontFallback,
-  );
 
   /// 앱에 넣은 Barlow Condensed(테마가 쓰는 Regular·Medium)를 미리 읽는다. 첫 화면을 그리기 전에 기다리면
   /// 기본 글꼴로 보였다가 바뀌는 일이 없다. 읽지 못해도 앱은 떠야 하므로 오류는 기록만 한다
