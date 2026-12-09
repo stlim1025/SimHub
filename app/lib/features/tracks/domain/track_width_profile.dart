@@ -51,7 +51,7 @@ class TrackWidthProfile {
 const Map<String, double> kEstimatedTrackWidthsM = {'Monaco': 9};
 
 /// 시가지 서킷(앱 트랙 이름): 그래블·잔디 런오프 없이 도로 바로 옆에 방호벽이 선다.
-const Set<String> kStreetCircuits = {'Monaco', 'Baku (Azerbaijan)', 'Singapore', 'Jeddah', 'Las Vegas'};
+const Set<String> kStreetCircuits = {'Monaco', 'Baku (Azerbaijan)', 'Singapore', 'Jeddah', 'Las Vegas', 'Madrid (Madring)'};
 
 /// asset JSON(`{"tracks": {"앱 트랙 이름": "데이터 이름"}, "data": {"데이터 이름": [[x, y, 오른쪽 폭, 왼쪽 폭], …]}}`)
 /// → 앱 트랙 이름별 실측 서킷. 형식이 틀린 항목은 건너뛴다.

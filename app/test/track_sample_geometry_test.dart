@@ -9,9 +9,14 @@ import 'package:simcenter_app/features/lap_detail/presentation/replay_three_scen
 import 'package:simcenter_app/features/tracks/domain/track_sample_geometry.dart';
 import 'package:simcenter_app/features/tracks/domain/track_width_profile.dart';
 
-/// 원 서킷(반지름 100m) 표본 형상. [pit]이면 반지름 [pitRadius]m에 피트 레인(점 10개)을 붙인다.
+/// 원 서킷(반지름 100m) 표본 형상. [pit]이면 반지름 [pitRadius]m에 피트 레인(점 [pitPoints]개, 칸마다 하나)을 붙인다.
 /// [columns]는 칸마다 같은 값으로 채울 열(가장자리·연석 바깥·도달 폭).
-Map<String, dynamic> _geometryJson({bool pit = true, double pitRadius = 115, Map<String, double> columns = const {}}) {
+Map<String, dynamic> _geometryJson({
+  bool pit = true,
+  double pitRadius = 115,
+  int pitPoints = 10,
+  Map<String, double> columns = const {},
+}) {
   const n = 126;
   double angle(int i) => i * 5 / 100;
   return {
@@ -26,9 +31,9 @@ Map<String, dynamic> _geometryJson({bool pit = true, double pitRadius = 115, Map
     'kerbRight': [for (var i = 0; i < n; i++) false],
     for (final MapEntry(:key, :value) in columns.entries) key: [for (var i = 0; i < n; i++) value],
     if (pit) ...{
-      'pitX': [for (var i = 0; i < 10; i++) pitRadius * math.cos(angle(i))],
-      'pitZ': [for (var i = 0; i < 10; i++) pitRadius * math.sin(angle(i))],
-      'pitY': [for (var i = 0; i < 10; i++) 1.5],
+      'pitX': [for (var i = 0; i < pitPoints; i++) pitRadius * math.cos(angle(i))],
+      'pitZ': [for (var i = 0; i < pitPoints; i++) pitRadius * math.sin(angle(i))],
+      'pitY': [for (var i = 0; i < pitPoints; i++) 1.5],
     },
   };
 }
@@ -228,6 +233,48 @@ void main() {
       expect(apart.runoff.contains(at(115, 0.2)), isFalse);
       expect(apart.runoff.contains(at(120, 3.6)), isTrue);
     });
+
+    test('시가지 서킷은 피트 월이 설 자리를 남기고 포장한다 — 가장 먼 자리가 그 자리에 닿으면 평소 자리까지만 칠한다', () {
+      // 폭 10m 도로(급한 코너라 안쪽 끝이 바퀴 끝 3.5m에 붙어 바깥 끝은 106.5m), 피트 레인 가운데 118m(가까운 끝 114.5m):
+      // 벽이 설 자리(1.5m)를 빼면 113m까지 포장할 수 있다.
+      ReplayCircuit street(double farthest) => ReplayCircuit.build(
+            LapReplay(_circleLap()),
+            samples: TrackSampleGeometry.fromJsonOrNull(_geometryJson(
+              pitRadius: 118,
+              pitPoints: 80,
+              columns: {
+                'edgeLeftM': 3.5,
+                'edgeRightM': 3.5,
+                'kerbOuterLeftM': 0,
+                'kerbOuterRightM': 0,
+                'pavedOuterLeftM': 3.5,
+                'pavedOuterRightM': farthest,
+                'reachLeftM': 4.5,
+                'reachRightM': farthest + 1,
+              },
+            ))!,
+            baseWidthM: 10,
+            street: true,
+          );
+
+      // 가장 먼 차가 10m(반지름 110m)까지: 벽 자리 안쪽이라 그 자리까지 포장하고, 벽은 그 바깥·피트 레인 안쪽에 선다.
+      final wide = street(10);
+      final wideTrack = ReplayTrack3d.build(wide);
+      // 가장 먼 차가 14m(반지름 114m, 벽이 설 자리)까지: 피트 레인을 지난 차로 보고 버린다 — 런오프 없이 도로(연석) 바로 옆에 벽이 선다.
+      final tight = street(14);
+      final tightTrack = ReplayTrack3d.build(tight);
+      for (var i = 25; i <= 55; i++) {
+        final wideWall = 100 + wide.rightWidths[i] + wideTrack.wallRightM[i];
+        expect(wide.runoffRightM[i], closeTo(10, 0.05));
+        expect(wideTrack.hasWallRight[i], isTrue);
+        expect(wideWall, greaterThanOrEqualTo(110));
+        expect(wideWall, lessThan(118 - kCircuitPitLaneWidthM / 2));
+
+        expect(tight.runoffRightM[i], closeTo(tight.rightWidths[i], 1e-6));
+        expect(tightTrack.hasWallRight[i], isTrue);
+        expect(100 + tight.rightWidths[i] + tightTrack.wallRightM[i], lessThan(110));
+      }
+    });
   });
 
   test('양쪽 연석이 다 밟힌 코너는 안쪽 연석에 도로 가장자리를 맞춰, 레이싱 라인이 꼭짓점에서 연석을 타고 지난다', () {
@@ -411,6 +458,74 @@ void main() {
     expect([for (var i = 10; i < n ~/ 2; i++) track.hasWallRight[i]], contains(false));
     // 피트 레인과 먼 곳은 차가 닿은 자리 바깥에 그대로 선다.
     expect(circuit.rightWidths[n ~/ 2] + track.wallRightM[n ~/ 2], greaterThanOrEqualTo(45.3 - 1e-9));
+  });
+
+  test('띄울 거리를 주면 피트 레인이 나란히 붙은 칸의 도로 끝은 피트 레인 앞에서 멈추고, 잘린 폭은 반대쪽으로 넘어간다', () {
+    // 폭 13m 도로(바깥 끝 106.5m)가 반지름 110m 피트 레인(폭 7m, 안쪽 끝 106.5m)에 닿아 있다.
+    // 피트 레인 선에서 6m(반폭 3.5m + 틈 2.5m)를 띄우면 도로 끝은 104m다(피트 레인 점 사이 현은 원보다 조금 안쪽을 지나 그만큼 더 물러난다).
+    final geometry = TrackSampleGeometry.fromJsonOrNull(_geometryJson(pitRadius: 110, pitPoints: 80))!;
+    final plain = trackProfileFromSamples(geometry, widthM: 13, kerbWidthM: kCircuitKerbWidthM);
+    final capped = trackProfileFromSamples(geometry, widthM: 13, kerbWidthM: kCircuitKerbWidthM, pitClearanceM: 6);
+    double rightEnd(TrackWidthProfile profile, int k) => profile.center[k].distance + profile.rightM[k];
+
+    // 피트 레인 가운데 구간(양 끝 합류 구간 [kPitMergeLengthM]을 뺀 곳).
+    for (var k = 25; k <= 55; k++) {
+      expect(rightEnd(plain, k), closeTo(106.5, 0.01));
+      expect(rightEnd(capped, k), closeTo(104, 0.1));
+      expect(capped.leftM[k] + capped.rightM[k], closeTo(13, 0.01));
+    }
+    // 피트 레인이 도로에서 갈라지는 첫 칸과 피트 레인이 없는 반대편은 그대로다.
+    expect(rightEnd(capped, 0), closeTo(106.5, 0.01));
+    expect(rightEnd(capped, 105), closeTo(106.5, 0.01));
+  });
+
+  test('시가지 서킷은 피트 레인이 붙은 쪽 도로를 좁혀 사이에 피트 월을 세우고, 그 밖의 서킷은 그대로 둔다', () {
+    // 폭 13m 도로(바깥 끝 106.5m)와 반지름 110m 피트 레인(안쪽 끝 106.5m)이 맞닿아 있다.
+    final geometry = TrackSampleGeometry.fromJsonOrNull(_geometryJson(pitRadius: 110, pitPoints: 80))!;
+    ReplayCircuit build({required bool street}) =>
+        ReplayCircuit.build(LapReplay(_circleLap()), samples: geometry, baseWidthM: 13, street: street);
+    final street = build(street: true);
+    final streetTrack = ReplayTrack3d.build(street);
+    final plain = build(street: false);
+    final plainTrack = ReplayTrack3d.build(plain);
+
+    for (var i = 25; i <= 55; i++) {
+      // 시가지: 도로 끝이 피트 레인 안쪽 끝에서 틈만큼 물러나고(폭은 그대로), 그 사이에 벽이 선다.
+      final edge = street.rightPoints[i].distance;
+      expect(edge, closeTo(106.5 - kCircuitStreetPitGapM, 0.1));
+      expect(street.leftWidths[i] + street.rightWidths[i], closeTo(13, 0.05));
+      expect(streetTrack.hasWallRight[i], isTrue);
+      expect(edge + streetTrack.wallRightM[i], lessThan(106.5));
+      // 그 밖: 도로가 피트 레인에 닿은 한 포장 구역이라 벽이 없다.
+      expect(plain.rightPoints[i].distance, closeTo(106.5, 0.05));
+      expect(plainTrack.hasWallRight[i], isFalse);
+    }
+  });
+
+  test('시가지 서킷에서 차들이 달린 가장자리 때문에 도로를 더 못 좁히면 피트 레인을 바깥으로 밀어 벽 자리를 낸다', () {
+    // 차들이 달린 띠가 오른쪽 4.5m(가장자리 5m, 반지름 105m)까지라, 반지름 107m 피트 레인(안쪽 끝 103.5m) 앞에서 도로를 멈출 수 없다.
+    // 도로 끝 105m에서 틈 2.5m + 피트 레인 반폭 3.5m = 111m로 피트 레인 가운데를 민다.
+    final geometry = TrackSampleGeometry.fromJsonOrNull(
+      _geometryJson(pitRadius: 107, pitPoints: 80, columns: {'bandRightM': 4.5}),
+    )!;
+    final circuit = ReplayCircuit.build(LapReplay(_circleLap()), samples: geometry, baseWidthM: 13, street: true);
+    final track = ReplayTrack3d.build(circuit);
+
+    for (var i = 25; i <= 55; i++) {
+      expect(circuit.rightPoints[i].distance, closeTo(105, 0.05));
+      expect(track.hasWallRight[i], isTrue);
+    }
+    // 피트 레인 가운데 구간(25~55번 칸의 각도)에 놓인 점.
+    final middle = [
+      for (final p in circuit.pitLane)
+        if (math.atan2(p.dy, p.dx) case final angle when angle >= 25 * 0.05 && angle <= 55 * 0.05) p,
+    ];
+    expect(middle.length, greaterThanOrEqualTo(30));
+    for (final p in middle) {
+      expect(p.distance, closeTo(111, 0.05));
+    }
+    // 도로에서 갈라지는 첫 점은 밀지 않는다(합류 구간).
+    expect(circuit.pitLane, contains(geometry.pitLine.first));
   });
 
   test('뱅크가 있으면 노면은 옆으로 기울고, 차는 그 높이에 올라 진행 방향에 맞춰 옆으로 기운다', () {

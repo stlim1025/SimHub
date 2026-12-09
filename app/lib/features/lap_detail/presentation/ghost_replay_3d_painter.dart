@@ -543,6 +543,8 @@ class ReplayTrack3d {
       final offsets = <double>[];
       final standing = <bool>[];
       final pitWall = List<bool>.filled(n, false);
+      // 피트 월 점에서 피트 레인 가까운 끝까지 거리(m, 도로 끝에서). 피트 월이 아닌 점은 쓰지 않는다.
+      final pitGaps = List<double>.filled(n, double.infinity);
       for (var i = 0; i < n; i++) {
         var offset = math.max(smooth[i], need[i]);
         var clear = !onOtherRoad(edges[i] + outward[i] * offset, i);
@@ -560,10 +562,14 @@ class ReplayTrack3d {
         final searchOut = math.max(_pitWallSearchOutM, offset + kCircuitPitLaneWidthM / 2);
         if (pitGapAt(edges[i], outward[i], searchOut) case final gap?) {
           pitWall[i] = true;
+          pitGaps[i] = gap;
           if (drove[i] + _pitWallMinGapM > gap) {
             clear = false;
           } else {
-            offset = math.min(offset, math.max(gap / 2, drove[i]));
+            // 시가지 서킷의 피트 월은 다른 벽처럼 도로 바로 옆에 선다 — 가운데에 세우면 피트 출구 길이 도로에서 멀어지는 곳
+            // (Madring 1·2번 코너 바깥, 40~80m)에서 벽이 도로를 떠나 빈 땅 한가운데로 나간다.
+            final middle = circuit.street ? math.min(gap / 2, smooth[i]) : gap / 2;
+            offset = math.min(offset, math.max(middle, drove[i]));
           }
         }
         offsets.add(offset);
@@ -598,7 +604,28 @@ class ReplayTrack3d {
           standing[pitWall[i] ? i : j] = false;
         }
       }
-      return (offsets: eased, standing: standing);
+      if (!circuit.street) {
+        return (offsets: eased, standing: standing);
+      }
+      // 시가지 서킷의 피트 월은 도로 바로 옆에 서므로, 포장 런오프가 시작하는 칸에서 그 바깥으로 한 칸 만에 나가는 계단이 차 옆에서
+      // 눈에 띈다(Madring 그리드 옆). 선 피트 월 점은 앞뒤 선 피트 월 점의 평균까지 미리 벌려 비스듬히 잇는다 — 바깥으로만 옮기고
+      // (차들이 달린 자리 안으로 들이지 않는다) 피트 레인까지 [_pitWallMinGapM]은 남긴다.
+      bool stands(int i) => pitWall[i] && standing[i];
+      final tapered = [
+        for (var i = 0; i < n; i++)
+          if (stands(i))
+            () {
+              final near = [
+                for (var k = i - _wallSmoothSamples; k <= i + _wallSmoothSamples; k++)
+                  if (stands(at(k))) eased[at(k)],
+              ];
+              final average = near.reduce((a, b) => a + b) / near.length;
+              return math.max(eased[i], math.min(average, pitGaps[i] - _pitWallMinGapM));
+            }()
+          else
+            eased[i],
+      ];
+      return (offsets: tapered, standing: standing);
     }
 
     final outwardLeft = [for (var i = 0; i < n; i++) outward(circuit.leftPoints[i], i)];

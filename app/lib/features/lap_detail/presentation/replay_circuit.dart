@@ -31,6 +31,19 @@ const double kCircuitPitLaneWidthM = 7;
 const double _pitJoinSlope = 0.1;
 const double _pitJoinMaxM = 200;
 
+/// 시가지 서킷은 도로와 피트 레인 사이에 방호벽(피트 월)이 선다: 도로 끝과 피트 레인 사이에 이만큼(m)을 남긴다.
+/// 그 밖의 서킷은 피트 레인을 보고 도로를 좁히지 않는다(피트 출구 길이 흰 선 하나로 도로와 나뉘어, 겹쳐 그려도 합류로 보인다).
+const double kCircuitStreetPitGapM = 2.5;
+
+/// 포장 노면 끝에서 피트 레인까지 이보다(m) 덜 남으면 그 사이에 피트 월이 서지 못한다(차 여유 + 벽 자리 — 3D 트랙의 피트 월 기준과 같다).
+const double kCircuitPitWallRoomM = 1.5;
+
+/// 시가지 서킷의 피트 레인 옆 포장 런오프에서 이 반폭(점 수)보다 짧게 튄 조각은 지운다.
+const int _pitRunoffSpikeSamples = 2;
+
+/// 도로에서 밀어낸 피트 레인 점의 민 거리를 고르는 반폭(점 수): 앞뒤 가장 먼 값으로 넓힌 뒤 평균해 피트 레인이 톱니처럼 꺾이지 않게 한다.
+const int _pitClearSmoothPoints = 3;
+
 /// 코너 안쪽 반폭의 상한 = 곡률 반지름 × 이 비율.
 const double _innerRadiusFraction = 0.8;
 
@@ -236,8 +249,16 @@ class ReplayCircuit {
   }) {
     final lines = [player.trace, if (ghost != null) ghost.trace];
     final playerLine = _positions(player.trace);
-    final sampled =
-        samples == null ? null : trackProfileFromSamples(samples, widthM: baseWidthM, kerbWidthM: kCircuitKerbWidthM);
+    // 시가지 서킷은 피트 레인이 도로 옆에 나란히 붙은 곳에서 도로가 피트 레인을 덮지 않게 하고 사이에 피트 월 자리를 남긴다.
+    final pitClearance = street ? kCircuitPitLaneWidthM / 2 + kCircuitStreetPitGapM : null;
+    final sampled = samples == null
+        ? null
+        : trackProfileFromSamples(
+            samples,
+            widthM: baseWidthM,
+            kerbWidthM: kCircuitKerbWidthM,
+            pitClearanceM: pitClearance,
+          );
     // 지도 실측만 좌표계가 달라 주행선에 맞춘다.
     final aligned = sampled != null || real == null ? null : alignTrackProfile(real, playerLine);
     final geometry = _covering(
@@ -296,7 +317,14 @@ class ReplayCircuit {
     final right = [for (var i = 0; i < n; i++) center[i] - normals[i] * rightWidths[i]];
 
     final joined = _joinedPitLane(
-      samples?.pitLine ?? const <Offset>[],
+      _clearedPitLane(
+        samples?.pitLine ?? const <Offset>[],
+        center,
+        normals,
+        leftWidths,
+        rightWidths,
+        clearanceM: pitClearance,
+      ),
       samples?.pitY,
       center,
       normals,
@@ -329,6 +357,9 @@ class ReplayCircuit {
     // - 평소 값도 닿는데 피트 레인이 도로에 붙어 있으면(사이가 [_pitApronMaxGapM] 이하 — 피트 입구·출구가 도로와 한 포장 구역이라
     //   차들이 늘 넘나드는 곳, Zandvoort 1번 코너 안쪽) 피트 레인까지 이어 포장한다.
     // - 평소 값도 닿는데 떨어져 있으면(Austria 결승선 앞 — 사이에 잔디·피트 월) 피트를 드나들지 않는 차들이 달린 띠([band])까지만 쓴다.
+    // 시가지 서킷은 도로와 피트 레인 사이에 벽이 서므로 따로 본다: 포장 노면 끝에서 피트 레인까지 벽이 설 자리
+    // ([kCircuitPitWallRoomM])가 남으면 그 끝까지만 포장하고(가장 먼 값이 안 되면 평소 값), 평소 값도 벽 자리에 닿는 곳
+    // (피트 입구·출구 — 차들이 늘 넘나든다)만 피트 레인까지 잇는다.
     // 급한 코너 안쪽은 도로 폭과 같은 한도로 자른다(면이 접히지 않게).
     List<double> runoffOf(
       List<double>? regular,
@@ -337,26 +368,47 @@ class ReplayCircuit {
       List<double> widths,
       List<double> pitNear,
       int inside,
-    ) =>
-        [
-          for (var i = 0; i < n; i++)
-            () {
-              final usual = regular?[i] ?? 0.0;
-              final farthest = far?[i] ?? usual;
-              final onPitLane = pitNear[i] - _pitEdgeSlackM;
-              final double paved;
-              if (farthest <= onPitLane) {
-                paved = farthest;
-              } else if (usual <= onPitLane) {
-                paved = pitNear[i] - widths[i] <= _pitTightGapM ? pitNear[i] : usual;
-              } else if (pitNear[i] - widths[i] <= _pitApronMaxGapM) {
-                paved = pitNear[i];
-              } else {
-                paved = math.min(band?[i] ?? 0.0, pitNear[i]);
-              }
-              return math.max(widths[i], inside * curvatures[i] > 0 ? math.min(paved, innerLimit(i)) : paved);
-            }(),
-        ];
+    ) {
+      final ends = [
+        for (var i = 0; i < n; i++)
+          () {
+            final usual = regular?[i] ?? 0.0;
+            final farthest = far?[i] ?? usual;
+            final onPitLane = pitNear[i] - _pitEdgeSlackM;
+            final wallable = pitNear[i] - kCircuitPitWallRoomM;
+            final double paved;
+            if (street) {
+              paved = farthest <= wallable ? farthest : (usual <= wallable ? usual : pitNear[i]);
+            } else if (farthest <= onPitLane) {
+              paved = farthest;
+            } else if (usual <= onPitLane) {
+              paved = pitNear[i] - widths[i] <= _pitTightGapM ? pitNear[i] : usual;
+            } else if (pitNear[i] - widths[i] <= _pitApronMaxGapM) {
+              paved = pitNear[i];
+            } else {
+              paved = math.min(band?[i] ?? 0.0, pitNear[i]);
+            }
+            return math.max(widths[i], inside * curvatures[i] > 0 ? math.min(paved, innerLimit(i)) : paved);
+          }(),
+      ];
+      if (!street) {
+        return ends;
+      }
+      // 시가지 서킷의 피트 레인 옆: 가장 먼 값은 피트 레인 위를 달린 차에서 도로를 달린 차로 바뀌는 경계에서 고르다 만 중간값을 지나므로,
+      // 그 값이 벽 자리 안에 드는 몇 칸만 포장이 튀고 피트 월도 그 칸만 삐죽 나간다. 앞뒤 가장 가까운 값으로 좁힌 뒤 같은 범위로 다시 넓혀
+      // (점마다 원래 값 이하) 짧게 튄 조각만 지운다.
+      double extra(int i) => ends[at(i)] - widths[at(i)];
+      double lowest(int i) =>
+          [for (var k = i - _pitRunoffSpikeSamples; k <= i + _pitRunoffSpikeSamples; k++) extra(k)].reduce(math.min);
+      return [
+        for (var i = 0; i < n; i++)
+          pitNear[i].isFinite
+              ? widths[i] +
+                  [for (var k = i - _pitRunoffSpikeSamples; k <= i + _pitRunoffSpikeSamples; k++) lowest(k)].reduce(math.max)
+              : ends[i],
+      ];
+    }
+
     final runoffLeft =
         runoffOf(sampled?.runoffLeftM, sampled?.runoffFarLeftM, sampled?.pavedLeftM, leftWidths, pitNearLeft, 1);
     final runoffRight =
@@ -555,6 +607,55 @@ class ReplayCircuit {
   }
 
   static double _lerp(double a, double b, double t) => a + (b - a) * t;
+
+  /// 표본 피트 레인([lane])이 도로 옆에 나란히 붙은 점은 가운데가 도로 끝에서 [clearanceM](피트 레인 반폭 + 벽 자리, null이면 그대로 둔다)
+  /// 이상 떨어지게 바깥으로 민다.
+  /// 그린 피트 레인(폭 [kCircuitPitLaneWidthM])이 실제 피트 출구 길보다 넓어, 차들이 달린 가장자리까지 좁힌 도로에도 걸치는 곳
+  /// (Madring 1번 코너 앞)이 있다. 양 끝 [kPitMergeLengthM](도로에서 갈라지고 합류하는 구간)은 끝으로 갈수록 덜 밀어 끝점은 그대로 두고,
+  /// 민 거리는 앞뒤로 넓혀 평균한다(점마다 필요한 거리 이상). 도로를 가로지르는 피트 길은 밀지 않는다.
+  static List<Offset> _clearedPitLane(
+    List<Offset> lane,
+    List<Offset> center,
+    List<Offset> normals,
+    List<double> leftWidths,
+    List<double> rightWidths, {
+    required double? clearanceM,
+  }) {
+    final m = lane.length;
+    if (clearanceM == null || m < 2) {
+      return lane;
+    }
+    final along = <double>[0];
+    for (var i = 0; i + 1 < m; i++) {
+      along.add(along.last + (lane[i + 1] - lane[i]).distance);
+    }
+    final total = along.last;
+    final directions = <Offset>[];
+    final needs = <double>[];
+    for (var i = 0; i < m; i++) {
+      final j = _nearestIndex(center, lane[i]);
+      final lateral = (lane[i].dx - center[j].dx) * normals[j].dx + (lane[i].dy - center[j].dy) * normals[j].dy;
+      final side = lateral >= 0 ? 1.0 : -1.0;
+      directions.add(normals[j] * side);
+      final step = lane[math.min(i + 1, m - 1)] - lane[math.max(i - 1, 0)];
+      // 중심선 진행 방향 = 왼쪽 법선 (−t.y, t.x)을 되돌린 (n.y, −n.x).
+      final parallel = step.distance == 0 ? 0.0 : (step.dx * normals[j].dy - step.dy * normals[j].dx).abs() / step.distance;
+      final merging = (1 - math.min(along[i], total - along[i]) / kPitMergeLengthM).clamp(0.0, 1.0);
+      final clear = ((lateral >= 0 ? leftWidths : rightWidths)[j] + clearanceM) * (1 - merging);
+      needs.add(parallel < kPitParallelCos ? 0.0 : math.max(0.0, clear - lateral.abs()));
+    }
+    if (needs.every((need) => need == 0)) {
+      return lane;
+    }
+    List<double> around(List<double> values, int i) => [
+          for (var k = i - _pitClearSmoothPoints; k <= i + _pitClearSmoothPoints; k++) values[k.clamp(0, m - 1)],
+        ];
+    final widened = [for (var i = 0; i < m; i++) around(needs, i).reduce(math.max)];
+    return [
+      for (var i = 0; i < m; i++)
+        lane[i] + directions[i] * (around(widened, i).reduce((a, b) => a + b) / (_pitClearSmoothPoints * 2 + 1)),
+    ];
+  }
 
   /// 표본 피트 레인([lane], 입구 → 출구)의 첫·마지막 점이 도로 밖이면, 그 점에서 도로를 따라 거꾸로(입구)·앞으로(출구) 가며
   /// 도로 끝과의 사이를 [_pitJoinSlope]로 줄여 도로 끝에 닿는 길을 잇는다(피트에 들어가는 차가 입구 선 전에 잔디 위를 달려 보이지 않게).
