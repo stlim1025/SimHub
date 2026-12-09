@@ -641,8 +641,13 @@ class ReplayCircuit {
       // 중심선 진행 방향 = 왼쪽 법선 (−t.y, t.x)을 되돌린 (n.y, −n.x).
       final parallel = step.distance == 0 ? 0.0 : (step.dx * normals[j].dy - step.dy * normals[j].dx).abs() / step.distance;
       final merging = (1 - math.min(along[i], total - along[i]) / kPitMergeLengthM).clamp(0.0, 1.0);
-      final clear = ((lateral >= 0 ? leftWidths : rightWidths)[j] + clearanceM) * (1 - merging);
-      needs.add(parallel < kPitParallelCos ? 0.0 : math.max(0.0, clear - lateral.abs()));
+      if (parallel < kPitParallelCos) {
+        needs.add(0);
+        continue;
+      }
+      // 비스듬한 피트 레인은 법선을 따라 잰 거리가 수직 거리보다 길어야 한다(표본 형상의 도로 끝 상한과 같은 셈).
+      final clear = ((lateral >= 0 ? leftWidths : rightWidths)[j] + clearanceM / parallel) * (1 - merging);
+      needs.add(math.max(0.0, clear - lateral.abs()));
     }
     if (needs.every((need) => need == 0)) {
       return lane;

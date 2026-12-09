@@ -78,13 +78,15 @@ const double _apexShareSpanM = 8;
 /// 피트 레인 선을 이 간격(m)으로 메워 칸마다 그 옆을 지나는 점을 찾는다(표본 피트 레인은 듬성듬성하다).
 const double _pitProbeStepM = 2;
 
-/// 피트 레인이 도로와 나란하다고 보는 방향 차이의 코사인 하한(약 25°). 도로 위·아래를 가로지르는 피트 길은 도로 끝을 막지 않는다.
-const double kPitParallelCos = 0.9;
+/// 피트 레인이 도로 옆을 따라간다고 보는 방향 차이의 코사인 하한(60°). 그보다 가파르게 도로 위·아래를 가로지르는 피트 길은
+/// 도로 끝을 막지 않는다. 그 안에서는 비스듬히 멀어지는 피트 레인도 본다 — 도로가 꺾여 피트 레인에서 떨어져 나가는 코너
+/// (Madring 1번 코너)에서 피트 레인이 멀어지는 만큼 도로 끝이 풀려야 한다.
+const double kPitParallelCos = 0.5;
 
 /// 피트 레인 선의 양 끝 이 거리(m)는 도로에서 갈라지고 합류하는 구간이다 — 끝으로 갈수록 도로 끝이 피트 레인 안으로 들어가도 둔다.
 const double kPitMergeLengthM = 100;
 
-/// 피트 레인이 멀어진 뒤 막았던 도로 끝이 풀리는 기울기(옆 m / 진행 m).
+/// 피트 레인 선이 끝난 뒤(옆을 지나는 피트 레인 점이 없는 칸) 막았던 도로 끝이 풀리는 기울기(옆 m / 진행 m).
 const double _pitCapFunnelSlope = 0.1;
 
 /// 모든 차 표본으로 서버가 만든 트랙 형상(`GET /tracks/{trackId}/geometry`). 칸 i = 랩 거리 i × [resolutionM].
@@ -351,7 +353,9 @@ TrackWidthProfile trackProfileFromSamples(
 
   /// 한쪽 가장자리([inside] = 그 쪽이 코너 안쪽인 곡률 부호: 왼쪽 1, 오른쪽 −1)와,
   /// 굽은 안쪽 연석(에이펙스) 칸에서만 퍼지는 연석 깔때기(`apex`, 그런 연석이 없으면 무한대).
-  ({List<double> edge, List<double> apex}) edge(
+  /// `kerbApex`는 그 가운데 연석에 붙인 칸에서만 퍼지는 깔때기다 — 아스팔트 바퀴 끝에 붙인 칸은 "차들이 여기까지는 달렸다"는
+  /// 하한일 뿐이라, 반대쪽이 피트 레인에 막혀 폭을 넘겨받을 때는 양보한다.
+  ({List<double> edge, List<double> apex, List<double> kerbApex}) edge(
     List<double>? wheels,
     List<double>? kerbOuter,
     List<bool> kerbs,
@@ -407,6 +411,7 @@ TrackWidthProfile trackProfileFromSamples(
         apexPins(kerbInner, wheels, wheels == null || kerbOuter == null ? null : despiked, inside),
         slope: _apexFunnelSlope,
       ),
+      kerbApex: funnelFrom(apexPins(kerbInner, wheels, null, inside), slope: _apexFunnelSlope),
     );
   }
 
@@ -415,9 +420,12 @@ TrackWidthProfile trackProfileFromSamples(
   final leftEdge = left.edge;
   final rightEdge = right.edge;
 
-  // 피트 레인이 나란히 붙은 칸의 그 쪽 도로 끝 상한(레이싱 라인에서 m, 막지 않는 칸은 무한대). 피트 레인 선을 촘촘히 메운 점마다
-  // 가장 가까운 칸에 옆 거리 − [pitClearanceM]을 남기고(양 끝 [kPitMergeLengthM]은 끝으로 갈수록 그만큼 더 풀어 준다),
-  // 피트 레인이 멀어진 뒤에는 [_pitCapFunnelSlope]로 천천히 풀어 도로 끝이 한 칸 만에 튀지 않게 한다. 차들이 달린 가장자리보다는 좁히지 않는다.
+  // 피트 레인이 옆을 따라가는 칸의 그 쪽 도로 끝 상한(레이싱 라인에서 m, 막지 않는 칸은 무한대). 피트 레인 선을 촘촘히 메운 점마다
+  // 가장 가까운 칸에, 도로 끝이 피트 레인 선에서 [pitClearanceM] 떨어지는 자리를 남긴다(양 끝 [kPitMergeLengthM]은 끝으로 갈수록
+  // 그만큼 더 풀어 준다). 피트 레인이 비스듬하면 법선을 따라 잰 거리는 수직 거리보다 길어야 하므로 띄울 거리를 방향 차이의 코사인으로
+  // 나눈다. 옆을 지나는 점이 있는 칸은 그 값을 그대로 써서 피트 레인이 멀어지는 만큼 바로 풀리고(코너 꼭짓점까지 막힌 채 남으면
+  // 잘린 폭이 안쪽으로 넘어가 에이펙스가 레이싱 라인에서 멀어진다), 점이 없는 칸만 [_pitCapFunnelSlope]로 천천히 풀어 도로 끝이
+  // 한 칸 만에 튀지 않게 한다. 차들이 달린 가장자리보다는 좁히지 않는다.
   ({List<double> left, List<double> right}) pitCaps() {
     final leftLimits = List<double?>.filled(n, null);
     final rightLimits = List<double?>.filled(n, null);
@@ -457,7 +465,7 @@ TrackWidthProfile trackProfileFromSamples(
           final along = starts[i] + length * s / steps;
           final merging = (1 - math.min(along, total - along) / kPitMergeLengthM).clamp(0.0, 1.0);
           final lateral = (p.dx - line[k].dx) * normals[k].dx + (p.dy - line[k].dy) * normals[k].dy;
-          final limit = lateral.abs() - pitClearanceM * (1 - merging);
+          final limit = lateral.abs() - pitClearanceM * (1 - merging) / parallel;
           final limits = lateral >= 0 ? leftLimits : rightLimits;
           limits[k] = math.min(limits[k] ?? double.infinity, limit);
         }
@@ -466,8 +474,8 @@ TrackWidthProfile trackProfileFromSamples(
     final leftFunnel = funnelFrom(leftLimits, slope: _pitCapFunnelSlope);
     final rightFunnel = funnelFrom(rightLimits, slope: _pitCapFunnelSlope);
     return (
-      left: [for (var k = 0; k < n; k++) math.max(leftEdge[k], leftFunnel[k])],
-      right: [for (var k = 0; k < n; k++) math.max(rightEdge[k], rightFunnel[k])],
+      left: [for (var k = 0; k < n; k++) math.max(leftEdge[k], leftLimits[k] ?? leftFunnel[k])],
+      right: [for (var k = 0; k < n; k++) math.max(rightEdge[k], rightLimits[k] ?? rightFunnel[k])],
     );
   }
 
@@ -536,12 +544,15 @@ TrackWidthProfile trackProfileFromSamples(
       r += deficit * (1 - toLeft);
     }
     // 피트 레인이 붙은 쪽은 그 앞에서 멈추고, 잘린 폭은 반대쪽으로 넘긴다(넓게 고른 가운데 이동은 막는 구간 끝에서 무뎌진다).
+    // 반대쪽이 에이펙스 연석으로 모이는 구간이면 그 깔때기까지만 넘긴다 — 더 넘기면 안쪽 끝이 연석 너머로 나가 레이싱 라인이
+    // 에이펙스에서 멀어진다(그 칸은 도로가 [widthM]보다 좁다). 아스팔트 바퀴 끝에 붙인 칸은 막지 않는다 — 코너로 꺾어 들어가는
+    // 구간까지 바퀴 끝에 묶으면 피트 레인과 바퀴 끝 사이로 도로가 잘록해진다.
     if (l > pitCap.left[k]) {
-      r += l - pitCap.left[k];
+      r = math.max(r, math.min(r + l - pitCap.left[k], right.kerbApex[k]));
       l = pitCap.left[k];
     }
     if (r > pitCap.right[k]) {
-      l = math.min(pitCap.left[k], l + r - pitCap.right[k]);
+      l = math.max(l, math.min(l + r - pitCap.right[k], math.min(pitCap.left[k], left.kerbApex[k])));
       r = pitCap.right[k];
     }
     leftEnd[k] = l;

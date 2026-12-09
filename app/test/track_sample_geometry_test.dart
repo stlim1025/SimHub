@@ -479,6 +479,63 @@ void main() {
     expect(rightEnd(capped, 105), closeTo(106.5, 0.01));
   });
 
+  test('피트 레인에 막혀 잘린 폭은 반대쪽 에이펙스 연석 너머로 넘기지 않아, 레이싱 라인이 꼭짓점에서 안쪽 연석을 지난다', () {
+    // 원을 반시계로 돈다(왼쪽 = 안쪽). 바깥(오른쪽)에는 반지름 110m 피트 레인이 나란히 붙어 도로 끝이 104m에서 멈추고,
+    // 38~46칸 안쪽에는 에이펙스 연석(바깥 끝 2.5m, 안쪽 끝 1m)이 있다. 잘린 폭을 안쪽으로 다 넘기면 안쪽 끝이 라인에서 9m로 밀려난다.
+    final json = _geometryJson(
+      pitRadius: 110,
+      pitPoints: 80,
+      columns: {'edgeLeftM': 1, 'edgeRightM': 1, 'kerbOuterLeftM': 2.5, 'kerbOuterRightM': 0},
+    );
+    final n = (json['x'] as List).length;
+    json['kerbLeft'] = [for (var i = 0; i < n; i++) i >= 38 && i <= 46];
+    final profile = trackProfileFromSamples(
+      TrackSampleGeometry.fromJsonOrNull(json)!,
+      widthM: 13,
+      kerbWidthM: kCircuitKerbWidthM,
+      pitClearanceM: 6,
+    );
+    double leftEnd(int k) => 100 - (profile.center[k].distance - profile.leftM[k]);
+    double rightEnd(int k) => profile.center[k].distance + profile.rightM[k];
+
+    // 꼭짓점: 안쪽 끝은 연석 안쪽 끝(라인에서 1m)에 붙고 바깥 끝은 피트 레인 앞에 멈춘다 — 그 칸은 도로가 13m보다 좁다.
+    expect(leftEnd(42), closeTo(1, 0.05));
+    expect(rightEnd(42), closeTo(104, 0.1));
+    // 연석에서 먼 칸은 잘린 폭이 안쪽으로 넘어가 폭을 지킨다.
+    expect(rightEnd(28), closeTo(104, 0.1));
+    expect(profile.leftM[28] + profile.rightM[28], closeTo(13, 0.01));
+  });
+
+  test('피트 레인이 비스듬히 멀어지면 막았던 도로 끝이 그만큼 바로 풀려, 다음 코너에서 폭을 바깥으로 채우고 안쪽 연석에 붙는다', () {
+    // 반지름 110m로 나란하던 피트 레인이 38칸부터 칸마다 4m씩 바깥으로 멀어진다(Madring 1번 코너: 도로가 꺾여 피트 레인에서 떨어진다).
+    // 44~50칸 안쪽에는 에이펙스 연석(안쪽 끝 1m)이 있다. 막은 끝을 천천히 풀면 꼭짓점까지 바깥이 막혀 남고,
+    // 잘린 폭이 안쪽으로 넘어가 레이싱 라인이 에이펙스에서 떨어진다.
+    final json = _geometryJson(
+      pitRadius: 110,
+      pitPoints: 60,
+      columns: {'edgeLeftM': 1, 'edgeRightM': 1, 'kerbOuterLeftM': 2.5, 'kerbOuterRightM': 0},
+    );
+    final n = (json['x'] as List).length;
+    double pitRadius(int i) => i < 38 ? 110 : 110 + 4.0 * (i - 38);
+    json['pitX'] = [for (var i = 0; i < 60; i++) pitRadius(i) * math.cos(i * 0.05)];
+    json['pitZ'] = [for (var i = 0; i < 60; i++) pitRadius(i) * math.sin(i * 0.05)];
+    json['kerbLeft'] = [for (var i = 0; i < n; i++) i >= 44 && i <= 50];
+    final profile = trackProfileFromSamples(
+      TrackSampleGeometry.fromJsonOrNull(json)!,
+      widthM: 13,
+      kerbWidthM: kCircuitKerbWidthM,
+      pitClearanceM: 6,
+    );
+    double leftEnd(int k) => 100 - (profile.center[k].distance - profile.leftM[k]);
+    double rightEnd(int k) => profile.center[k].distance + profile.rightM[k];
+
+    // 나란한 구간은 피트 레인 앞에서 멈춘다.
+    expect(rightEnd(30), closeTo(104, 0.1));
+    // 꼭짓점(47칸): 피트 레인은 46m 밖이다. 안쪽 끝은 연석에 붙고 도로 폭 13m는 바깥으로 채운다.
+    expect(leftEnd(47), closeTo(1, 0.05));
+    expect(profile.leftM[47] + profile.rightM[47], closeTo(13, 0.05));
+  });
+
   test('시가지 서킷은 피트 레인이 붙은 쪽 도로를 좁혀 사이에 피트 월을 세우고, 그 밖의 서킷은 그대로 둔다', () {
     // 폭 13m 도로(바깥 끝 106.5m)와 반지름 110m 피트 레인(안쪽 끝 106.5m)이 맞닿아 있다.
     final geometry = TrackSampleGeometry.fromJsonOrNull(_geometryJson(pitRadius: 110, pitPoints: 80))!;
